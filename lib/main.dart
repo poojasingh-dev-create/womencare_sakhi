@@ -2254,25 +2254,72 @@ class RatePage extends StatefulWidget {
   State<RatePage> createState() => _RatePageState();
 }
 
-
 class _RatePageState extends State<RatePage> {
   int stars = 5;
+  bool sending = false;
+  final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _revCtrl = TextEditingController();
+
+  Future<void> _submitReview() async {
+    final msg = _revCtrl.text.trim();
+    if (msg.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया अपना सुझाव या अनुभव ज़रूर लिखें ✍️')));
+      return;
+    }
+    setState(() => sending = true);
+    try {
+      final res = await http.post(
+        Uri.parse('https://web3forms.com'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'access_key': 'YOUR_WEB3FORMS_ACCESS_KEY',
+          'subject': '⭐ SheCare Sakhi App Review ($stars Stars)',
+          'name': _nameCtrl.text.trim().isEmpty ? 'SheCare User' : _nameCtrl.text.trim(),
+          'message': 'Rating: $stars / 5 Stars\n\nFeedback:\n$msg',
+        }),
+      );
+      if (mounted) {
+        setState(() => sending = false);
+        if (res.statusCode == 200) {
+          _revCtrl.clear();
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('💖 धन्यवाद! आपका रिव्यू सीधे डेवलपर तक पहुँच गया है!')));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया इंटरनेट चालू करके पुनः प्रयास करें!')));
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => sending = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया इंटरनेट चालू करके पुनः प्रयास करें!')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('⭐ Rate & Review Us'), backgroundColor: Colors.pink, foregroundColor: Colors.white),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text('How much do you love SheCare Sakhi?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('आपको SheCare Sakhi ऐप कैसा लगा?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(5, (index) => IconButton(icon: Icon(index < stars ? Icons.star : Icons.star_border, color: Colors.amber, size: 38), onPressed: () => setState(() => stars = index + 1)))),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(5, (i) => IconButton(icon: Icon(i < stars ? Icons.star : Icons.star_border, color: Colors.amber, size: 38), onPressed: () => setState(() => stars = i + 1))),
+            ),
             const SizedBox(height: 12),
-            TextField(controller: _revCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Write your feedback...', border: OutlineInputBorder())),
-            const SizedBox(height: 14),
-            ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white), onPressed: () { _revCtrl.clear(); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Thank you! Your $stars-Star review has been saved 💖'))); }, icon: const Icon(Icons.send), label: const Text('Submit Review')),
+            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'आपका नाम (वैकल्पिक)', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(controller: _revCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'अपना सुझाव या रिव्यू लिखें...', border: OutlineInputBorder())),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+              onPressed: sending ? null : _submitReview,
+              icon: const Icon(Icons.send),
+              label: Text(sending ? 'भेजा जा रहा है...' : 'रिव्यू भेजें (Submit Review)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
           ],
         ),
       ),
