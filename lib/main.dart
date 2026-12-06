@@ -1597,6 +1597,105 @@ class _WaterPageState extends State<WaterPage> {
           backgroundColor: Colors.green,
           content: Text('🎉 बधाई हो! आज का 8 गिलास पानी पीने का लक्ष्य पूरा हो गया!'),
         ),
+class WaterPage extends StatefulWidget {
+  const WaterPage({super.key});
+  @override
+  State<WaterPage> createState() => _WaterPageState();
+}
+
+class _WaterPageState extends State<WaterPage> {
+  int glasses = 0;
+  bool reminderOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWaterData();
+  }
+
+  Future<void> _loadWaterData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final savedDate = prefs.getString('water_date') ?? '';
+    setState(() {
+      glasses = (savedDate == today) ? (prefs.getInt('water_glasses') ?? 0) : 0;
+      reminderOn = prefs.getBool('water_reminder_on') ?? false;
+    });
+    if (reminderOn) {
+      await _scheduleHourlyWaterAlarms();
+    }
+  }
+
+  Future<void> _saveWaterData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    await prefs.setString('water_date', today);
+    await prefs.setInt('water_glasses', glasses);
+    await prefs.setBool('water_reminder_on', reminderOn);
+  }
+
+  Future<void> _scheduleHourlyWaterAlarms() async {
+    final androidImpl = flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await androidImpl?.requestNotificationsPermission();
+    await androidImpl?.requestExactAlarmsPermission();
+
+    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      'water_hourly_ring_channel_v2',
+      'Hourly Water Reminder Ring',
+      channelDescription: 'Hourly water drinking reminder with ring sound',
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      enableVibration: true,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      icon: '@mipmap/ic_launcher',
+    );
+    const details = NotificationDetails(android: androidDetails);
+
+    final now = DateTime.now();
+    for (int hour = 8; hour <= 21; hour++) {
+      var target = DateTime(now.year, now.month, now.day, hour, 0);
+      if (target.isBefore(now)) {
+        target = target.add(const Duration(days: 1));
+      }
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        200 + hour,
+        '💧 पानी पीने का समय हो गया है!',
+        'अपनी सेहत और ताज़गी के लिए 1 गिलास पानी पिएं — टच करके वाटर पेज खोलें ✅',
+        tz.TZDateTime.from(target, tz.local),
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'water_tracker',
+      );
+    }
+  }
+
+  Future<void> _toggleReminder(bool val) async {
+    setState(() => reminderOn = val);
+    await _saveWaterData();
+    if (val) {
+      await _scheduleHourlyWaterAlarms();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('🔔 हर 1 घंटे पर तेज़ घंटी वाला वाटर रिमाइंडर चालू हो गया है!')),
+        );
+      }
+    } else {
+      for (int hour = 8; hour <= 21; hour++) {
+        await flutterLocalNotificationsPlugin.cancel(200 + hour);
+      }
+    }
+  }
+
+  void _drinkWater() {
+    setState(() => glasses++);
+    _saveWaterData();
+    if (glasses == 8) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: Colors.green, content: Text('🎉 बधाई हो! आज का 8 गिलास पानी पीने का लक्ष्य पूरा हो गया!')),
       );
     }
   }
@@ -1613,9 +1712,7 @@ class _WaterPageState extends State<WaterPage> {
         title: const Text('💧 Water Tracker'),
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Reset Today', onPressed: _resetWater),
-        ],
+        actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'Reset Today', onPressed: _resetWater)],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -1627,8 +1724,8 @@ class _WaterPageState extends State<WaterPage> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               child: SwitchListTile(
                 secondary: const Icon(Icons.notifications_active, color: Colors.blue),
-                title: const Text('हर घंटे पानी रिमाइंडर (Status Bar)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('नोटिफिकेशन पर टच करते ही ऐप खुलेगा'),
+                title: const Text('हर घंटे पानी रिमाइंडर (तेज़ रिंग सहित)', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('नोटिफिकेशन पर टच करते ही सीधे यही वाटर पेज खुलेगा'),
                 value: reminderOn,
                 activeColor: Colors.blue,
                 onChanged: _toggleReminder,
@@ -1642,7 +1739,7 @@ class _WaterPageState extends State<WaterPage> {
             if (glasses >= 8)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green)),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
                 child: const Text('🎉 शानदार! आपने आज का लक्ष्य पूरा कर लिया है!', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
               ),
             const SizedBox(height: 24),
@@ -1650,14 +1747,10 @@ class _WaterPageState extends State<WaterPage> {
               width: double.infinity,
               height: 54,
               child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: _drinkWater,
-                icon: const Icon(Icons.check_circle, size: 26),
-                label: const Text('हां पी लिया (+1 गिलास) ✅', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                icon: const Icon(Icons.check_circle, size: 28),
+                label: const Text('हाँ पी लिया (+1 गिलास) ✅', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             ),
             const Spacer(),
