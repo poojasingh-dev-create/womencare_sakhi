@@ -858,15 +858,16 @@ class _SmartContentPageState extends State<SmartContentPage> {
         if (mounted) {
           setState(() => items = [...liveItems.reversed, ...baseList]);
           if (showToast) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('✅ Synced! ${liveItems.length} आइटम लोड हुए।')));
-          }
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✨ नया कंटेंट अपडेट हो गया है!')));
+
         }
       } else if (mounted && showToast) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('⚠️ Status: ${res.statusCode}')));
       }
     } catch (e) {
       if (mounted && showToast) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('⚠️ Error: $e'), duration: const Duration(seconds: 4)));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('📶 कृपया इंटरनेट कनेक्शन चालू करें!')));
+
       }
     }
     if (mounted) setState(() => isSyncing = false);
@@ -880,10 +881,10 @@ class _SmartContentPageState extends State<SmartContentPage> {
 
 
   String? _extractYoutubeId(String url) {
-    final reg = RegExp(r'(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})');
-    final match = reg.firstMatch(url);
-    return match != null ? match.group(1) : YoutubePlayer.convertUrlToId(url);
-  }
+  final clean = url.trim();
+  return YoutubePlayer.convertUrlToId(clean);
+}
+
 
 
   void _playVideoInApp(String url) {
