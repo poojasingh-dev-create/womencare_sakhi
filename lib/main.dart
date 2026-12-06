@@ -861,6 +861,7 @@ class _SmartContentPageState extends State<SmartContentPage> {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✨ नया कंटेंट अपडेट हो गया है!')));
 
         }
+        }
       } else if (mounted && showToast) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('⚠️ Status: ${res.statusCode}')));
       }
@@ -1240,7 +1241,7 @@ class _AlarmPageState extends State<AlarmPage> {
   }
 }
   
-}
+
 
 class BMIPage extends StatefulWidget {
   const BMIPage({super.key});
