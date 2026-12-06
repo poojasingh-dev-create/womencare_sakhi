@@ -2326,3 +2326,197 @@ class _RatePageState extends State<RatePage> {
     );
   }
 }
+class SakhiAIPage extends StatefulWidget {
+  const SakhiAIPage({super.key});
+  @override
+  State<SakhiAIPage> createState() => _SakhiAIPageState();
+}
+
+class _SakhiAIPageState extends State<SakhiAIPage> {
+  final TextEditingController _qCtrl = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  bool isListening = false;
+  bool isThinking = false;
+  bool voiceEnabled = true;
+  final List<Map<String, String>> messages = [
+    {'sender': 'ai', 'text': 'नमस्ते सखी! 🌸 मैं आपकी वॉयस-सक्षम सखी AI हूँ। आप नीचे माइक (🎙️) दबाकर बोल सकती हैं या स्वास्थ्य, रेसिपी, ब्यूटी व जीवन से जुड़ा कोई भी सवाल पूछ सकती हैं!'}
+  ];
+
+  final Map<String, String> offlineBrain = {
+    'पीरियड': '🩸 पीरियड्स दर्द में आराम के लिए: गर्म पानी की थैली से पेट की सिकाई करें, अदरक या अजवाइन की गर्म चाय पिएं, और तितली आसन करें।',
+    'सिर दर्द': '💆‍♀️ सिर दर्द व तनाव में: 1 गिलास गुनगुना पानी पिएं, माथे पर नारियल या पुदीने के तेल की हल्की मालिश करें और 5 मिनट गहरी सांसें लें।',
+    'निखार': '✨ प्राकृतिक निखार के लिए: 1 चम्मच बेसन, चुटकी भर हल्दी और कच्चा दूध मिलाकर 15 मिनट चेहरे पर लगाएं, और रोज़ 8 गिलास पानी पिएं।',
+    'मोटापा': '🧘‍♀️ वजन नियंत्रण के लिए: सुबह खाली पेट गुनगुने पानी में नींबू व शहद लें, रोज़ 12 बार सूर्य नमस्कार करें और रात का भोजन हल्का रखें।',
+    'तनाव': '🌸 मन को शांत रखने के लिए: आंखें बंद करके 5 बार गहरी सांस लें और डिजिटल आरती या जप माला करें।',
+    'बचत': '💰 स्मार्ट बचत सुझाव: रोज़ के छोटे खर्च भी Smart Budget में लिखें और महीने की शुरुआत में ही 10% राशि अलग गुल्लक में रखें।',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.48);
+  }
+
+  Future<void> _speak(String text) async {
+    if (!voiceEnabled) return;
+    await _tts.stop();
+    await _tts.speak(text);
+  }
+
+  Future<void> _toggleMic() async {
+    if (isListening) {
+      await _speech.stop();
+      setState(() => isListening = false);
+      return;
+    }
+    final available = await _speech.initialize();
+    if (available) {
+      setState(() => isListening = true);
+      _speech.listen(
+        localeId: 'hi_IN',
+        onResult: (res) {
+          setState(() => _qCtrl.text = res.recognizedWords);
+          if (res.finalResult) {
+            setState(() => isListening = false);
+            _askSakhi(_qCtrl.text);
+          }
+        },
+      );
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया माइक्रोफ़ोन की अनुमति दें! 🎙️')));
+    }
+  }
+
+  Future<void> _askSakhi(String rawQuery) async {
+    final q = rawQuery.trim();
+    if (q.isEmpty) return;
+    setState(() {
+      messages.add({'sender': 'user', 'text': q});
+      _qCtrl.clear();
+      isThinking = true;
+    });
+
+    for (final entry in offlineBrain.entries) {
+      if (q.toLowerCase().contains(entry.key)) {
+        await Future.delayed(const Duration(milliseconds: 350));
+        _finishReply(entry.value);
+        return;
+      }
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final k in ['recipe', 'kitchen', 'beauty', 'salon', 'bhakti', 'yoga', 'tiffin', 'tips']) {
+        final raw = prefs.getString('smart_content_$k');
+        if (raw != null) {
+          final list = jsonDecode(raw) as List;
+          for (final item in list) {
+            final title = (item['title'] ?? '').toString();
+            if (q.split(' ').any((w) => w.length > 2 && title.toLowerCase().contains(w.toLowerCase()))) {
+              _finishReply('✨ ${item['title']}\n\n${item['ing'] ?? ''}\n\n${item['steps'] ?? ''}');
+              return;
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final prompt = Uri.encodeComponent('तुम SheCare Sakhi हो, भारतीय महिलाओं की प्यारी सहेली। इस सवाल का संक्षिप्त और सरल जवाब हिंदी में दो: $q');
+      final res = await http.get(Uri.parse('https://pollinations.ai')).timeout(const Duration(seconds: 12));
+      if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
+        _finishReply('🤖 ${res.body.trim()}');
+        return;
+      }
+    } catch (_) {}
+
+    _finishReply('🌸 सखी, मैं आपकी मदद के लिए हमेशा तैयार हूँ! कृपया अपना सवाल स्पष्ट लिखें या नए विषयों के लिए इंटरनेट चालू रखें।');
+  }
+
+  void _finishReply(String reply) {
+    if (!mounted) return;
+    setState(() {
+      isThinking = false;
+      messages.add({'sender': 'ai', 'text': reply});
+    });
+    _speak(reply);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quickPrompts = ['पीरियड्स दर्द उपाय', 'चेहरे पर निखार', 'सिर दर्द और तनाव', 'वजन कम कैसे करें', 'स्मार्ट बचत टिप्स'];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('🤖 सखी AI (Voice Assistant)'),
+        backgroundColor: Colors.pink,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: Icon(voiceEnabled ? Icons.volume_up : Icons.volume_off),
+            onPressed: () {
+              setState(() => voiceEnabled = !voiceEnabled);
+              if (!voiceEnabled) _tts.stop();
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          SizedBox(
+            height: 44,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              itemCount: quickPrompts.length,
+              itemBuilder: (c, i) => Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ActionChip(label: Text(quickPrompts[i], style: const TextStyle(fontSize: 12)), onPressed: () => _askSakhi(quickPrompts[i])),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: messages.length,
+              itemBuilder: (c, i) {
+                final isUser = messages[i]['sender'] == 'user';
+                return Align(
+                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+                    decoration: BoxDecoration(color: isUser ? Colors.pink.shade100 : Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)]),
+                    child: Text(messages[i]['text'] ?? '', style: const TextStyle(fontSize: 14.5)),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (isThinking) const Padding(padding: EdgeInsets.all(8), child: Text('🤖 सखी सोच रही है...', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold))),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                FloatingActionButton.small(backgroundColor: isListening ? Colors.red : Colors.pink, foregroundColor: Colors.white, onPressed: _toggleMic, child: Icon(isListening ? Icons.mic : Icons.mic_none)),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'बोलें या अपना सवाल लिखें...', border: OutlineInputBorder()))),
+                const SizedBox(width: 8),
+                IconButton(icon: const Icon(Icons.send, color: Colors.pink, size: 28), onPressed: () => _askSakhi(_qCtrl.text)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+        
