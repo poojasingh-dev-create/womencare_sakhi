@@ -1423,23 +1423,24 @@ class VideoPage extends StatelessWidget {
       {'title': '🧘‍♀️ 5-मिनट मॉर्निंग फेस योगा व ग्लो टिप्स', 'tag': '🎬 AI हेल्थ व ब्यूटी गाइड', 'ing': '• साफ़ चेहरा और हल्का मॉइस्चराइज़र', 'steps': '1. गहरी सांस लें और गालों को फुलाकर 10 सेकंड रोकें।\n2. नीचे दिए गए प्ले बटन से ऐप के अंदर ही वीडियो देखें!', 'yt': 'https://youtube.com'},
     ]);
   }
-}
-class SecretDiaryPage extends StatefulWidget {
+}class SecretDiaryPage extends StatefulWidget {
   const SecretDiaryPage({super.key});
   @override
   State<SecretDiaryPage> createState() => _SecretDiaryPageState();
 }
 
-
 class _SecretDiaryPageState extends State<SecretDiaryPage> {
   bool unlocked = false;
   String? storedPin;
+  String? savedQuestion;
+  String? savedAnswer;
   double diaryFontSize = 15.0;
-  bool isItalic = false;
   final TextEditingController _pinCtrl = TextEditingController();
+  final TextEditingController _questionCtrl = TextEditingController();
+  final TextEditingController _answerCtrl = TextEditingController();
   final TextEditingController _noteCtrl = TextEditingController();
   List<String> notes = [];
-
+  List<String> photoPaths = [];
 
   @override
   void initState() {
@@ -1447,67 +1448,204 @@ class _SecretDiaryPageState extends State<SecretDiaryPage> {
     _loadDiaryData();
   }
 
-
   Future<void> _loadDiaryData() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       storedPin = prefs.getString('diary_pin');
+      savedQuestion = prefs.getString('diary_sec_q');
+      savedAnswer = prefs.getString('diary_sec_a');
       notes = prefs.getStringList('diary_notes') ?? [];
+      photoPaths = prefs.getStringList('diary_photos') ?? [];
     });
   }
-
 
   Future<void> _saveNotes() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('diary_notes', notes);
   }
 
+  Future<void> _savePhotos() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('diary_photos', photoPaths);
+  }
 
+  Future<void> _pickPrivatePhoto() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final fileName = 'sakhi_secret_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final savedFile = await File(picked.path).copy('${dir.path}/$fileName');
+    setState(() {
+      photoPaths.insert(0, savedFile.path);
+    });
+    await _savePhotos();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(backgroundColor: Colors.purple, content: Text('📸 निजी फ़ोटो पिन-लॉक डायरी में सुरक्षित हो गई!')),
+      );
+    }
+  }
+
+  void _showForgotPinDialog() {
+    final ansCtrl = TextEditingController();
+    final newPinCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('🔑 PIN रीसेट करें (Forgot PIN)'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('सुरक्षा सवाल:\n${savedQuestion ?? "आपकी सबसे पसंदीदा चीज़ क्या है?"}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            TextField(controller: ansCtrl, decoration: const InputDecoration(labelText: 'अपना सुरक्षा जवाब लिखें', border: OutlineInputBorder())),
+            const SizedBox(height: 10),
+            TextField(controller: newPinCtrl, keyboardType: TextInputType.number, maxLength: 4, obscureText: true, decoration: const InputDecoration(labelText: 'नया 4-अंकों का PIN', border: OutlineInputBorder())),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('रद्द करें')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
+            onPressed: () async {
+              final enteredAns = ansCtrl.text.trim().toLowerCase();
+              final rightAns = (savedAnswer ?? '').trim().toLowerCase();
+              if (rightAns.isNotEmpty && enteredAns != rightAns) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('❌ सुरक्षा जवाब गलत है!')));
+                return;
+              }
+              if (newPinCtrl.text.trim().length != 4) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया 4 अंकों का नया PIN डालें!')));
+                return;
+              }
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('diary_pin', newPinCtrl.text.trim());
+              setState(() {
+                storedPin = newPinCtrl.text.trim();
+                unlocked = true;
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('✅ नया PIN सेट हो गया और डायरी खुल गई!')));
+              }
+            },
+            child: const Text('PIN बदलें'),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('📔 Personal Secret Diary'),
+        title: const Text('🔒 Personal Secret Diary'),
         backgroundColor: Colors.purple,
         foregroundColor: Colors.white,
-        actions: unlocked ? [IconButton(icon: const Icon(Icons.text_decrease), onPressed: () => setState(() { if (diaryFontSize > 12) diaryFontSize -= 2; })), IconButton(icon: const Icon(Icons.text_increase), onPressed: () => setState(() { if (diaryFontSize < 24) diaryFontSize += 2; })), IconButton(icon: const Icon(Icons.format_italic), onPressed: () => setState(() => isItalic = !isItalic))] : null,
+        actions: unlocked ? [IconButton(icon: const Icon(Icons.add_a_photo), onPressed: _pickPrivatePhoto)] : null,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: !unlocked
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_person, size: 65, color: Colors.purple),
-                  const SizedBox(height: 12),
-                  Text(storedPin == null ? 'Create Your New 4-Digit Diary PIN' : 'Enter Your Secret 4-Digit PIN', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 10),
-                  TextField(controller: _pinCtrl, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(border: OutlineInputBorder(), labelText: '4-Digit PIN')),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
-                    onPressed: () async {
-                      if (_pinCtrl.text.length != 4) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a 4-digit PIN'))); return; }
-                      if (storedPin == null) { final prefs = await SharedPreferences.getInstance(); await prefs.setString('diary_pin', _pinCtrl.text); setState(() { storedPin = _pinCtrl.text; unlocked = true; }); }
-                      else if (_pinCtrl.text == storedPin) { setState(() => unlocked = true); }
-                      else { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('❌ Wrong PIN! Try again.'))); }
-                    },
-                    child: Text(storedPin == null ? 'Set PIN & Open Diary 🔐' : 'Unlock Diary 🔓'),
-                  )
-                ],
+            ? SingleChildScrollView(
+                child: Column(
+                  children: [
+                    const SizedBox(height: 20),
+                    const Icon(Icons.lock_person, size: 60, color: Colors.purple),
+                    const SizedBox(height: 10),
+                    Text(storedPin == null ? 'नया 4-अंकों का Secret PIN बनाएं' : 'अपना Secret PIN डालें', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    TextField(controller: _pinCtrl, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: '4-Digit PIN', border: OutlineInputBorder())),
+                    if (storedPin == null) ...[
+                      TextField(controller: _questionCtrl, decoration: const InputDecoration(labelText: 'सुरक्षा सवाल (पसंदीदा फूल/शहर?)', border: OutlineInputBorder())),
+                      const SizedBox(height: 8),
+                      TextField(controller: _answerCtrl, decoration: const InputDecoration(labelText: 'सुरक्षा जवाब (PIN भूलने पर)', border: OutlineInputBorder())),
+                      const SizedBox(height: 10),
+                    ],
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
+                      onPressed: () async {
+                        final p = _pinCtrl.text.trim();
+                        if (p.length != 4) return;
+                        if (storedPin == null) {
+                          if (_answerCtrl.text.trim().isEmpty) return;
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setString('diary_pin', p);
+                          await prefs.setString('diary_sec_q', _questionCtrl.text.trim().isEmpty ? 'पसंदीदा फूल/शहर?' : _questionCtrl.text.trim());
+                          await prefs.setString('diary_sec_a', _answerCtrl.text.trim());
+                          setState(() { storedPin = p; savedQuestion = _questionCtrl.text.trim(); savedAnswer = _answerCtrl.text.trim(); unlocked = true; });
+                        } else if (p == storedPin) {
+                          setState(() => unlocked = true);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('❌ गलत PIN!')));
+                        }
+                      },
+                      child: Text(storedPin == null ? 'PIN सेट करें और खोलें' : 'डायरी खोलें 🔓'),
+                    ),
+                    if (storedPin != null) TextButton(onPressed: _showForgotPinDialog, child: const Text('🔑 PIN भूल गए? (Forgot PIN)', style: TextStyle(color: Colors.purple, fontWeight: FontWeight.bold))),
+                  ],
+                ),
               )
             : Column(
                 children: [
-                  TextField(controller: _noteCtrl, maxLines: 2, decoration: const InputDecoration(labelText: 'अपनी निजी बात लिखें...', border: OutlineInputBorder())),
-                  const SizedBox(height: 8),
-                  ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white), onPressed: () { if (_noteCtrl.text.isNotEmpty) { setState(() { notes.insert(0, _noteCtrl.text); _noteCtrl.clear(); }); _saveNotes(); } }, icon: const Icon(Icons.save), label: const Text('Save Private Note 💖')),
+                  Row(
+                    children: [
+                      Expanded(child: TextField(controller: _noteCtrl, decoration: const InputDecoration(labelText: 'निजी बात लिखें...', border: OutlineInputBorder()))),
+                      const SizedBox(width: 6),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
+                        onPressed: () async {
+                          if (_noteCtrl.text.trim().isEmpty) return;
+                          setState(() { notes.insert(0, '${DateTime.now().toString().substring(0, 16)}\n${_noteCtrl.text.trim()}'); _noteCtrl.clear(); });
+                          await _saveNotes();
+                        },
+                        child: const Text('सेव'),
+                      ),
+                      IconButton(icon: const Icon(Icons.photo_library, color: Colors.purple), onPressed: _pickPrivatePhoto),
+                    ],
+                  ),
+                  if (photoPaths.isNotEmpty)
+                    SizedBox(
+                      height: 85,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: photoPaths.length,
+                        itemBuilder: (c, idx) {
+                          final f = File(photoPaths[idx]);
+                          if (!f.existsSync()) return const SizedBox();
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6, top: 6),
+                            child: GestureDetector(
+                              onTap: () => showDialog(context: context, builder: (_) => Dialog(child: Image.file(f))),
+                              child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(f, width: 80, height: 80, fit: BoxFit.cover)),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   const Divider(),
-                  Expanded(child: notes.isEmpty ? const Center(child: Text('आपकी डायरी अभी बिल्कुल खाली और सुरक्षित है। ✨', style: TextStyle(color: Colors.black54))) : ListView.builder(itemCount: notes.length, itemBuilder: (c, i) => Card(child: ListTile(leading: const Text('🔒'), title: Text(notes[i], style: TextStyle(fontSize: diaryFontSize, fontStyle: isItalic ? FontStyle.italic : FontStyle.normal)), trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () { setState(() => notes.removeAt(i)); _saveNotes(); }))))),
+                  Expanded(
+                    child: notes.isEmpty
+                        ? const Center(child: Text('आपकी डायरी खाली और सुरक्षित है। 🌸'))
+                        : ListView.builder(
+                            itemCount: notes.length,
+                            itemBuilder: (c, i) => Card(
+                              child: ListTile(
+                                title: Text(notes[i], style: TextStyle(fontSize: diaryFontSize)),
+                                trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () async { setState(() => notes.removeAt(i)); await _saveNotes(); }),
+                              ),
+                            ),
+                          ),
+                  ),
                 ],
               ),
       ),
     );
   }
 }
+  
 class WaterPage extends StatefulWidget {
   const WaterPage({super.key});
   @override
