@@ -2238,6 +2238,7 @@ class _RatePageState extends State<RatePage> {
     );
   }
 }
+}
 class SakhiAIPage extends StatefulWidget {
   const SakhiAIPage({super.key});
   @override
