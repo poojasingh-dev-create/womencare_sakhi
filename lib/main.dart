@@ -1240,7 +1240,7 @@ class _AlarmPageState extends State<AlarmPage> {
   }
 }
   
-
+}
 
 class BMIPage extends StatefulWidget {
   const BMIPage({super.key});
@@ -1645,7 +1645,7 @@ class _SecretDiaryPageState extends State<SecretDiaryPage> {
     );
   }
 }
-}
+
   
 
 class WaterPage extends StatefulWidget {
