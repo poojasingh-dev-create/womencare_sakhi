@@ -1992,28 +1992,123 @@ class GroceryPage extends StatefulWidget {
   State<GroceryPage> createState() => _GroceryPageState();
 }
 
-
 class _GroceryPageState extends State<GroceryPage> {
   final TextEditingController _itemCtrl = TextEditingController();
-  final List<Map<String, dynamic>> items = [{'name': '🥛 Milk & Curd', 'done': false}, {'name': '🍅 Fresh Vegetables', 'done': false}];
+  List<Map<String, dynamic>> items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGrocery();
+  }
+
+  Future<void> _loadGrocery() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('saved_grocery_list_v2');
+    if (raw != null) {
+      setState(() {
+        items = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+      });
+    } else {
+      setState(() {
+        items = [
+          {'name': '🥛 दूध और दही', 'done': false},
+          {'name': '🥬 हरी सब्ज़ियां और फल', 'done': false},
+        ];
+      });
+      await _saveGrocery();
+    }
+  }
+
+  Future<void> _saveGrocery() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('saved_grocery_list_v2', jsonEncode(items));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('🛒 Grocery List'), backgroundColor: Colors.amber.shade900, foregroundColor: Colors.white, actions: [IconButton(icon: const Icon(Icons.delete_sweep), tooltip: 'Clear List', onPressed: () => setState(() => items.clear()))]),
+      appBar: AppBar(
+        title: const Text('🛒 Smart Grocery List'),
+        backgroundColor: Colors.amber.shade900,
+        foregroundColor: Colors.white,
+        actions: [
+          if (items.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep),
+              tooltip: 'पूरी लिस्ट साफ़ करें',
+              onPressed: () async {
+                setState(() => items.clear());
+                await _saveGrocery();
+              },
+            ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Row(children: [Expanded(child: TextField(controller: _itemCtrl, decoration: const InputDecoration(labelText: 'Add grocery item...', border: OutlineInputBorder()))), const SizedBox(width: 8), ElevatedButton(onPressed: () { if (_itemCtrl.text.isNotEmpty) { setState(() { items.add({'name': _itemCtrl.text, 'done': false}); _itemCtrl.clear(); }); } }, child: const Text('+ Add'))]),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _itemCtrl,
+                    decoration: const InputDecoration(labelText: 'राशन / सामान का नाम लिखें...', border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade900, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16)),
+                  onPressed: () async {
+                    final text = _itemCtrl.text.trim();
+                    if (text.isEmpty) return;
+                    setState(() {
+                      items.insert(0, {'name': text, 'done': false});
+                      _itemCtrl.clear();
+                    });
+                    await _saveGrocery();
+                  },
+                  child: const Text('जोड़ें'),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
-            Expanded(child: ListView.builder(itemCount: items.length, itemBuilder: (c, i) => CheckboxListTile(title: Text(items[i]['name'], style: TextStyle(decoration: items[i]['done'] ? TextDecoration.lineThrough : null)), value: items[i]['done'], onChanged: (v) => setState(() => items[i]['done'] = v!)))),
+            Expanded(
+              child: items.isEmpty
+                  ? const Center(child: Text('आपकी राशन लिस्ट खाली है। ऊपर से सामान जोड़ें! 🛒'))
+                  : ListView.builder(
+                      itemCount: items.length,
+                      itemBuilder: (c, i) => Card(
+                        child: CheckboxListTile(
+                          value: items[i]['done'] == true,
+                          title: Text(
+                            items[i]['name'],
+                            style: TextStyle(
+                              decoration: items[i]['done'] == true ? TextDecoration.lineThrough : null,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          secondary: IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            onPressed: () async {
+                              setState(() => items.removeAt(i));
+                              await _saveGrocery();
+                            },
+                          ),
+                          onChanged: (v) async {
+                            setState(() => items[i]['done'] = v ?? false);
+                            await _saveGrocery();
+                          },
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-
 
 class RatePage extends StatefulWidget {
   const RatePage({super.key});
