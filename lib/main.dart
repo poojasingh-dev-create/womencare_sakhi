@@ -1076,91 +1076,170 @@ class AlarmPage extends StatefulWidget {
   State<AlarmPage> createState() => _AlarmPageState();
 }
 
-
 class _AlarmPageState extends State<AlarmPage> {
   final TextEditingController _taskCtrl = TextEditingController();
   TimeOfDay selectedTime = TimeOfDay.now();
-  final List<Map<String, String>> alarms = [{'task': '💊 Morning Vitamin / Medicine', 'time': '09:00 AM'}];
+  List<Map<String, dynamic>> alarms = [];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadAlarms();
+  }
 
-  Future<void> _scheduleFlashNotification(String task, TimeOfDay time) async {
-    await flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
-    final now = DateTime.now();
-    var target = DateTime(now.year, now.month, now.day, time.hour, time.minute);
-    if (target.isBefore(now)) target = target.add(const Duration(days: 1));
-    final delay = target.difference(now);
-
-
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'shecare_alarm_channel',
-      'SheCare Sakhi Alarms',
-      importance: Importance.max,
-      priority: Priority.high,
-      fullScreenIntent: true,
-      playSound: true,
-      enableVibration: true,
-    );
-
-
-    Future.delayed(delay, () async {
-      await flutterLocalNotificationsPlugin.show(
-        DateTime.now().millisecond,
-        '⏰ SheCare Sakhi Reminder!',
-        '🌸 $task (${time.format(context)})',
-        const NotificationDetails(android: androidDetails),
-      );
-    });
-
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('🔔 अलार्म सेट हो गया! ठीक ${time.format(context)} पर स्क्रीन पर अलर्ट फ्लैश होगा।')));
+  Future<void> _loadAlarms() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('saved_permanent_alarms');
+    if (raw != null) {
+      final list = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+      setState(() => alarms = list);
+      for (final a in list) {
+        await _scheduleDailyAlarm(a['id'] as int, a['task'] as String, a['hour'] as int, a['minute'] as int);
+      }
     }
   }
 
+  Future<void> _saveAlarms() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('saved_permanent_alarms', jsonEncode(alarms));
+  }
+
+  Future<void> _scheduleDailyAlarm(int id, String task, int hour, int minute) async {
+    final androidImpl = flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await androidImpl?.requestNotificationsPermission();
+    await androidImpl?.requestExactAlarmsPermission();
+
+    final now = DateTime.now();
+    var scheduled = DateTime(now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+    final tzDate = tz.TZDateTime.from(scheduled, tz.local);
+
+    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      'shecare_daily_alarm_ring_v2',
+      'SheCare Sakhi Daily Alarm',
+      channelDescription: 'Daily persistent alarm with ring sound',
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      enableVibration: true,
+      fullScreenIntent: true,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      category: AndroidNotificationCategory.alarm,
+    );
+
+    await flutterLocalNotificationsPlugin.zonedSchedule(
+      id,
+      '⏰ SheCare Sakhi अलार्म!',
+      task,
+      tzDate,
+      const NotificationDetails(android: androidDetails),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: 'alarm_page',
+    );
+  }
+
+  Future<void> _deleteAlarm(int index) async {
+    final id = alarms[index]['id'] as int;
+    await flutterLocalNotificationsPlugin.cancel(id);
+    setState(() => alarms.removeAt(index));
+    await _saveAlarms();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('⏰ Alarm & Screen Alert'), backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('⏰ Daily Alarm & Reminder'), backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             Card(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   children: [
-                    TextField(controller: _taskCtrl, decoration: const InputDecoration(labelText: 'Reminder Task (Medicine, Meeting...)', border: OutlineInputBorder())),
+                    TextField(
+                      controller: _taskCtrl,
+                      decoration: const InputDecoration(labelText: 'रिमाइंडर लिखें (दवाई, पूजा, योग...)', border: OutlineInputBorder()),
+                    ),
                     const SizedBox(height: 10),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        TextButton.icon(onPressed: () async { final t = await showTimePicker(context: context, initialTime: selectedTime); if (t != null) setState(() => selectedTime = t); }, icon: const Icon(Icons.access_alarm), label: Text('Time: ${selectedTime.format(context)}')),
-                        ElevatedButton(
+                        TextButton.icon(
+                          onPressed: () async {
+                            final t = await showTimePicker(context: context, initialTime: selectedTime);
+                            if (t != null) setState(() => selectedTime = t);
+                          },
+                          icon: const Icon(Icons.access_time),
+                          label: Text('समय: ${selectedTime.format(context)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                        ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white),
                           onPressed: () async {
-                            if (_taskCtrl.text.isNotEmpty) {
-                              final task = _taskCtrl.text;
-                              setState(() { alarms.insert(0, {'task': task, 'time': selectedTime.format(context)}); _taskCtrl.clear(); });
-                              await _scheduleFlashNotification(task, selectedTime);
+                            final task = _taskCtrl.text.trim();
+                            if (task.isEmpty) return;
+                            final id = DateTime.now().millisecondsSinceEpoch.remainder(100000);
+                            final timeLabel = selectedTime.format(context);
+                            setState(() {
+                              alarms.insert(0, {
+                                'id': id,
+                                'task': task,
+                                'time': timeLabel,
+                                'hour': selectedTime.hour,
+                                'minute': selectedTime.minute,
+                              });
+                              _taskCtrl.clear();
+                            });
+                            await _saveAlarms();
+                            await _scheduleDailyAlarm(id, task, selectedTime.hour, selectedTime.minute);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('🔔 रोज़ $timeLabel बजे के लिए अलार्म परमानेंट सेव हो गया!')),
+                              );
                             }
                           },
-                          child: const Text('+ Set Alert 🔔'),
+                          icon: const Icon(Icons.alarm_add),
+                          label: const Text('सेव करें'),
                         ),
                       ],
-                    )
+                    ),
                   ],
                 ),
               ),
             ),
-            Expanded(child: ListView.builder(itemCount: alarms.length, itemBuilder: (c, i) => Card(child: ListTile(leading: const Icon(Icons.notifications_active, color: Colors.amber), title: Text(alarms[i]['task']!, style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('Time: ${alarms[i]['time']}'), trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => setState(() => alarms.removeAt(i)))))))
+            const SizedBox(height: 10),
+            Expanded(
+              child: alarms.isEmpty
+                  ? const Center(child: Text('अभी कोई अलार्म सेव नहीं है। ऊपर से नया अलार्म जोड़ें! ⏰'))
+                  : ListView.builder(
+                      itemCount: alarms.length,
+                      itemBuilder: (c, i) => Card(
+                        child: ListTile(
+                          leading: const CircleAvatar(backgroundColor: Colors.amber, child: Icon(Icons.alarm, color: Colors.white)),
+                          title: Text(alarms[i]['task'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('रोज़ाना समय: ${alarms[i]['time']} (तेज़ रिंग सहित)'),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () => _deleteAlarm(i),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
     );
   }
 }
+  
 
 
 class BMIPage extends StatefulWidget {
