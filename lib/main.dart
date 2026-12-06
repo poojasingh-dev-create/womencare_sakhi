@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -11,29 +12,48 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:csv/csv.dart';
-
+import 'package:share_plus/share_plus.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+import 'package:path_provider/path_provider.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-final String _ghHost = 'raw.github' + 'usercontent.com';
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+final String _ghHost = 'raw.' + 'githubusercontent.com';
 final Uri kContentJsonUri = Uri.https(
   _ghHost,
   '/poojasingh-dev-create/womencare_sakhi/main/content.json',
 );
-
+final String kPlayStoreUrl = Uri.https(
+  'play.' + 'google.' + 'com',
+  '/store/apps/details',
+  {'id': 'com.shecare.sakhi.womencare_sakhi'},
+).toString();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  tz.initializeTimeZones();
   const AndroidInitializationSettings initAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
-  await flutterLocalNotificationsPlugin.initialize(const InitializationSettings(android: initAndroid));
+  await flutterLocalNotificationsPlugin.initialize(
+    const InitializationSettings(android: initAndroid),
+    onDidReceiveNotificationResponse: (NotificationResponse details) {
+      if (details.payload == 'water_tracker') {
+        navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const WaterPage()));
+      } else if (details.payload == 'alarm_page') {
+        navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AlarmPage()));
+      }
+    },
+  );
   runApp(const SheCareApp());
 }
-
-
 class SheCareApp extends StatelessWidget {
   const SheCareApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'SheCare Sakhi',
       theme: ThemeData(primaryColor: const Color(0xFFE91E63), scaffoldBackgroundColor: const Color(0xFFFFF5F7), useMaterial3: true),
@@ -41,6 +61,8 @@ class SheCareApp extends StatelessWidget {
     );
   }
 }
+
+
 
 
 class SplashScreen extends StatefulWidget {
