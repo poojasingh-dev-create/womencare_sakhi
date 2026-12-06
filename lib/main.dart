@@ -2034,6 +2034,7 @@ class _PeriodPageState extends State<PeriodPage> {
     );
   }
 }
+}
 
 
 class GroceryPage extends StatefulWidget {
@@ -2237,7 +2238,6 @@ class _RatePageState extends State<RatePage> {
       ),
     );
   }
-}
 }
 class SakhiAIPage extends StatefulWidget {
   const SakhiAIPage({super.key});
