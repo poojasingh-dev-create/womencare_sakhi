@@ -359,7 +359,10 @@ _loadLiveQuotes();
   Widget build(BuildContext context) {
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
-      {'title': t['alarm']!, 'icon': '⏰', 'page': const AlarmPage()},
+        {'title': '🤖 सखी AI', 'icon': '🤖', 'page': const SakhiAIPage()},
+    {'title': '🎮 सखी ज़ोन', 'icon': '🎮', 'page': const SakhiActivityZonePage()},
+      
+     {'title': t['alarm']!, 'icon': '⏰', 'page': const AlarmPage()},
       {'title': t['water']!, 'icon': '🥤', 'page': const WaterPage()},
       {'title': t['tiffin']!, 'icon': '🍱', 'page': const KidsTiffinPage()},
       {'title': t['recipe']!, 'icon': '🍲', 'page': const RecipePage()},
@@ -418,9 +421,8 @@ _loadLiveQuotes();
               constraints: const BoxConstraints(),
               icon: const Icon(Icons.share, color: Colors.white, size: 17),
               onPressed: () {
-                final appUrl = Uri.https('github.com', '/poojasingh-dev-create/womencare_sakhi/actions').toString();
-                shareDirectWhatsApp("🌸 Download *SheCare Sakhi* App - Your Daily Companion for Women Safety, Health & Home! 💖\n\n📲 Download Link:\n$appUrl\n\n✨ Har Nari Ki Sacchi Saheli!");
-              },
+                Share.share('🌸 Download *SheCare Sakhi* App — हर नारी की सच्ची सहेली (सुरक्षा, स्वास्थ्य, AI व भक्ति):\n$kPlayStoreUrl');
+
             ),
             const SizedBox(width: 6),
             IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: const Icon(Icons.settings, color: Colors.white, size: 17), onPressed: _openSettings),
@@ -430,7 +432,8 @@ _loadLiveQuotes();
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.red.shade900, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0), minimumSize: const Size(50, 28)),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SOSPage())),
-                child: const Text('🚨 SOS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                child: const Text('🆘 सुरक्षा SOS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+
               ),
             )
           ],
@@ -486,7 +489,8 @@ _loadLiveQuotes();
                           const SizedBox(height: 10),
                           Text('"${quotes[quoteIndex]}"', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, color: Color(0xFF311B92), height: 1.4)),
                           const SizedBox(height: 14),
-                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8E24AA), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)), onPressed: () => setState(() => quoteIndex = (quoteIndex + 1) % quotes.length), icon: const Text('🌸'), label: const Text('Next Thought', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 10), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF43A047), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)), onPressed: () => shareDirectWhatsApp("${quotes[quoteIndex]}\n\nSent via SheCare Sakhi App 🌸"), icon: const Icon(Icons.share, size: 17), label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 6), IconButton(icon: Icon(isGridView ? Icons.view_list : Icons.grid_view, color: const Color(0xFFE91E63)), onPressed: () => setState(() => isGridView = !isGridView))])
+                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8E24AA), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)), onPressed: () => setState(() => quoteIndex = (quoteIndex + 1) % quotes.length), icon: const Text('🌸'), label: const Text('Next Thought', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 10), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF43A047), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10)), onPressed: () => Share.share('"${quotes[quoteIndex]}"\n\n🌸 SheCare Sakhi ऐप डाउनलोड करें:\n$kPlayStoreUrl')
+, icon: const Icon(Icons.share, size: 17), label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 6), IconButton(icon: Icon(isGridView ? Icons.view_list : Icons.grid_view, color: const Color(0xFFE91E63)), onPressed: () => setState(() => isGridView = !isGridView))])
                         ],
                       ),
                     ),
