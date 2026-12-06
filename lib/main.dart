@@ -422,7 +422,7 @@ _loadLiveQuotes();
               icon: const Icon(Icons.share, color: Colors.white, size: 17),
               onPressed: () {
                 Share.share('🌸 Download *SheCare Sakhi* App — हर नारी की सच्ची सहेली (सुरक्षा, स्वास्थ्य, AI व भक्ति):\n$kPlayStoreUrl');
-
+              },
             ),
             const SizedBox(width: 6),
             IconButton(padding: EdgeInsets.zero, constraints: const BoxConstraints(), icon: const Icon(Icons.settings, color: Colors.white, size: 17), onPressed: _openSettings),
