@@ -1645,6 +1645,7 @@ class _SecretDiaryPageState extends State<SecretDiaryPage> {
     );
   }
 }
+}
   
 
 class WaterPage extends StatefulWidget {
@@ -2033,7 +2034,6 @@ class _PeriodPageState extends State<PeriodPage> {
       ),
     );
   }
-}
 }
 
 
