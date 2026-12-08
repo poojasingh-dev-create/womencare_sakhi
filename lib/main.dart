@@ -386,8 +386,8 @@ _loadLiveQuotes();
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: const Color(0xFFE91E63),
-          titleSpacing: 8,
-          title: const Text('🌸 SheCare Sakhi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  titleSpacing: 4,
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('🌸 SheCare Sakhi', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
           actions: [
             DropdownButton<String>(
               value: lang,
@@ -548,13 +548,61 @@ _loadLiveQuotes();
                         ),
                 ],
               ),
-            ),
+                             const SizedBox(height: 16),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('✨ सखी स्पेशल ज़ोन (टच करें और खोलें)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF880E4F))),
+              ),
+              const SizedBox(height: 10),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                childAspectRatio: 1.45,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                children: [
+                  _homeZoneCard('🤖 सखी AI', 'बोलकर या लिखकर पूछें', const Color(0xFF6A1B9A), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SakhiAIPage()))),
+                  _homeZoneCard('🪔 आरती थाली', 'घंटी, दीपक व फूल वर्षा', const Color(0xFFE65100), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ArtiThaliPage()))),
+                  _homeZoneCard('📿 108 जप माला', 'चलते मनकों वाली माला', const Color(0xFFAD1457), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JapMalaPage()))),
+                  _homeZoneCard('🌸 मेरा बगीचा', 'बीज से फल तक उगाएं', const Color(0xFF2E7D32), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const VirtualGardenPage()))),
+                  _homeZoneCard('🧘‍♀️ 21-दिन यात्रा', 'रोज़ नया निखार टास्क', const Color(0xFFC2185B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GlowJourneyPage()))),
+                  _homeZoneCard('💌 जादुई लिफ़ाफ़ा', 'आज का शुभ संदेश', const Color(0xFFD84315), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MagicEnvelopePage()))),
+                  _homeZoneCard('🧠 हिंदी पहेली', 'बूझो तो जानें + इनाम', const Color(0xFF1565C0), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HindiPaheliPage()))),
+                  _homeZoneCard('🍳 रेसिपी फाइंडर', 'सब्ज़ी से पूरी विधि देखें', const Color(0xFF00695C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FridgeRecipePage()))),
+                ],
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _homeZoneCard(String title, String sub, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [color, color.withOpacity(0.82)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [BoxShadow(color: color.withOpacity(0.25), blurRadius: 5, offset: const Offset(0, 3))],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+            const SizedBox(height: 4),
+            Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
 class SOSPage extends StatefulWidget {
   const SOSPage({super.key});
   @override
