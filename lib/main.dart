@@ -2219,42 +2219,25 @@ class RatePage extends StatefulWidget {
 
 class _RatePageState extends State<RatePage> {
   int stars = 5;
-  bool sending = false;
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _revCtrl = TextEditingController();
 
   Future<void> _submitReview() async {
     final msg = _revCtrl.text.trim();
     if (msg.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया अपना सुझाव या अनुभव ज़रूर लिखें ✍️')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया अपना सुझाव या अनुभव लिखें!')));
       return;
     }
-    setState(() => sending = true);
+    final userName = _nameCtrl.text.trim().isEmpty ? 'SheCare User' : _nameCtrl.text.trim();
+    final subject = Uri.encodeComponent('⭐ SheCare Sakhi Review ($stars/5)');
+    final body = Uri.encodeComponent('Rating: $stars/5\nName: $userName\n\nFeedback:\n$msg');
+    final mailUri = Uri.parse('mailto:ps.baghel32@https://gmail.com');
     try {
-      final res = await http.post(
-        Uri.parse('https://web3forms.com'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'access_key': 'YOUR_WEB3FORMS_ACCESS_KEY',
-          'subject': '⭐ SheCare Sakhi App Review ($stars Stars)',
-          'name': _nameCtrl.text.trim().isEmpty ? 'SheCare User' : _nameCtrl.text.trim(),
-          'message': 'Rating: $stars / 5 Stars\n\nFeedback:\n$msg',
-        }),
-      );
-      if (mounted) {
-        setState(() => sending = false);
-        if (res.statusCode == 200) {
-          _revCtrl.clear();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('💖 धन्यवाद! आपका रिव्यू सीधे डेवलपर तक पहुँच गया है!')));
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया इंटरनेट चालू करके पुनः प्रयास करें!')));
-        }
-      }
+      await launchUrl(mailUri, mode: LaunchMode.externalApplication);
+      _revCtrl.clear();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('✅ धन्यवाद! आपका रिव्यू ईमेल के लिए तैयार है।')));
     } catch (_) {
-      if (mounted) {
-        setState(() => sending = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया इंटरनेट चालू करके पुनः प्रयास करें!')));
-      }
+      await Share.share('⭐ SheCare Sakhi Review ($stars/5)\nName: $userName\n$msg');
     }
   }
 
@@ -2266,7 +2249,7 @@ class _RatePageState extends State<RatePage> {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Text('आपको SheCare Sakhi ऐप कैसा लगा?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('आपको SheCare Sakhi ऐप कैसा लगा?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.pink)),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -2278,10 +2261,10 @@ class _RatePageState extends State<RatePage> {
             TextField(controller: _revCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'अपना सुझाव या रिव्यू लिखें...', border: OutlineInputBorder())),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
-              onPressed: sending ? null : _submitReview,
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
+              onPressed: _submitReview,
               icon: const Icon(Icons.send),
-              label: Text(sending ? 'भेजा जा रहा है...' : 'रिव्यू भेजें (Submit Review)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              label: const Text('रिव्यू भेजें (Send Review)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -2300,180 +2283,151 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
   final stt.SpeechToText _speech = stt.SpeechToText();
   final FlutterTts _tts = FlutterTts();
   bool isListening = false;
-  bool isThinking = false;
-  bool voiceEnabled = true;
+  bool isLoading = false;
+  bool voiceOn = true;
   final List<Map<String, String>> messages = [
-    {'sender': 'ai', 'text': 'नमस्ते सखी! 🌸 मैं आपकी वॉयस-सक्षम सखी AI हूँ। आप नीचे माइक (🎙️) दबाकर बोल सकती हैं या स्वास्थ्य, रेसिपी, ब्यूटी व जीवन से जुड़ा कोई भी सवाल पूछ सकती हैं!'}
+    {'sender': 'ai', 'text': 'नमस्ते सखी! 🌸 मैं आपकी सखी AI हूँ। मुझसे सेहत, वज़न, त्वचा निखार, पीरियड्स, रेसिपी, या बचत के बारे में बोलकर या लिखकर कुछ भी पूछें!'}
   ];
-
-  final Map<String, String> offlineBrain = {
-    'पीरियड': '🩸 पीरियड्स दर्द में आराम के लिए: गर्म पानी की थैली से पेट की सिकाई करें, अदरक या अजवाइन की गर्म चाय पिएं, और तितली आसन करें।',
-    'सिर दर्द': '💆‍♀️ सिर दर्द व तनाव में: 1 गिलास गुनगुना पानी पिएं, माथे पर नारियल या पुदीने के तेल की हल्की मालिश करें और 5 मिनट गहरी सांसें लें।',
-    'निखार': '✨ प्राकृतिक निखार के लिए: 1 चम्मच बेसन, चुटकी भर हल्दी और कच्चा दूध मिलाकर 15 मिनट चेहरे पर लगाएं, और रोज़ 8 गिलास पानी पिएं।',
-    'मोटापा': '🧘‍♀️ वजन नियंत्रण के लिए: सुबह खाली पेट गुनगुने पानी में नींबू व शहद लें, रोज़ 12 बार सूर्य नमस्कार करें और रात का भोजन हल्का रखें।',
-    'तनाव': '🌸 मन को शांत रखने के लिए: आंखें बंद करके 5 बार गहरी सांस लें और डिजिटल आरती या जप माला करें।',
-    'बचत': '💰 स्मार्ट बचत सुझाव: रोज़ के छोटे खर्च भी Smart Budget में लिखें और महीने की शुरुआत में ही 10% राशि अलग गुल्लक में रखें।',
-  };
 
   @override
   void initState() {
     super.initState();
     _tts.setLanguage('hi-IN');
-    _tts.setSpeechRate(0.48);
-  }
-
-  Future<void> _speak(String text) async {
-    if (!voiceEnabled) return;
-    await _tts.stop();
-    await _tts.speak(text);
+    _tts.setSpeechRate(0.46);
   }
 
   Future<void> _toggleMic() async {
-    if (isListening) {
+    if (!isListening) {
+      bool ok = await _speech.initialize(onError: (_) => setState(() => isListening = false));
+      if (ok) {
+        setState(() => isListening = true);
+        _speech.listen(
+          localeId: 'hi_IN',
+          onResult: (r) {
+            setState(() => _qCtrl.text = r.recognizedWords);
+            if (r.finalResult) {
+              setState(() => isListening = false);
+              _askSakhi();
+            }
+          },
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फ़ोन सेटिंग से Microphone अनुमति चालू करें।')));
+      }
+    } else {
       await _speech.stop();
       setState(() => isListening = false);
-      return;
-    }
-    final available = await _speech.initialize();
-    if (available) {
-      setState(() => isListening = true);
-      _speech.listen(
-        localeId: 'hi_IN',
-        onResult: (res) {
-          setState(() => _qCtrl.text = res.recognizedWords);
-          if (res.finalResult) {
-            setState(() => isListening = false);
-            _askSakhi(_qCtrl.text);
-          }
-        },
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया माइक्रोफ़ोन की अनुमति दें! 🎙️')));
     }
   }
 
-  Future<void> _askSakhi(String rawQuery) async {
-    final q = rawQuery.trim();
-    if (q.isEmpty) return;
+  String _offlineBrain(String q) {
+    final s = q.toLowerCase();
+    if (s.contains('bajan') || s.contains('wajan') || s.contains('vajan') || s.contains('weight') || s.contains('motapa') || s.contains('वजन') || s.contains('मोटापा')) {
+      return '🏃‍♀️ वज़न कम करने के आसान उपाय:\n1. सुबह खाली पेट गुनगुने पानी में नींबू और शहद लें।\n2. मैदा, चीनी और तली हुई चीज़ें कम करें।\n3. रोज़ 30 मिनट तेज़ पैदल चलें या सूर्य नमस्कार करें।\n4. रात का खाना सोने से 2 घंटे पहले हल्का लें।';
+    }
+    if (s.contains('sir dard') || s.contains('dard') || s.contains('headache') || s.contains('migraine') || s.contains('सिर') || s.contains('दर्द')) {
+      return '💆‍♀️ सिर दर्द से तुरंत राहत:\n1. एक गिलास पानी पीकर 15 मिनट शांत अंधेरे कमरे में आराम करें।\n2. अदरक या तुलसी की गर्म चाय पिएं।\n3. माथे और कनपटी पर हल्के हाथों से नारियल या पिपरमिंट तेल की मालिश करें।';
+    }
+    if (s.contains('period') || s.contains('mahavari') || s.contains('mc') || s.contains('पीरियड') || s.contains('माहवारी')) {
+      return '🩸 पीरियड्स दर्द और स्वास्थ्य सलाह:\n1. पेट के निचले हिस्से पर गर्म पानी की थैली (Hot Water Bag) से सिकाई करें।\n2. अजवाइन और गुड़ का गुनगुना काढ़ा पिएं।\n3. हरी सब्ज़ियां, खजूर और अनार खाएं ताकि आयरन की कमी न हो।';
+    }
+    if (s.contains('nikhar') || s.contains('chehra') || s.contains('skin') || s.contains('glow') || s.contains('pimple') || s.contains('चेहरा') || s.contains('निखार') || s.contains('त्वचा')) {
+      return '✨ प्राकृतिक निखार के घरेलू नुस्खे:\n1. 1 चम्मच बेसन, चुटकी भर हल्दी और कच्चा दूध मिलाकर 15 मिनट लगाएं।\n2. रात को सोने से पहले गुलाब जल से चेहरा साफ़ करें।\n3. दिन भर में कम से कम 8 गिलास पानी ज़रूर पिएं।';
+    }
+    if (s.contains('baal') || s.contains('hair') || s.contains('jhad') || s.contains('dandruff') || s.contains('बाल')) {
+      return '💇‍♀️ घने और मज़बूत बालों के लिए:\n1. सप्ताह में 2 बार गुनगुने नारियल या आंवला तेल से जड़ों की मालिश करें।\n2. दही और मेथी दाने का पेस्ट 30 मिनट लगाएं।\n3. प्रोटीन युक्त आहार जैसे दाल, अंकुरित अनाज और आंवला खाएं।';
+    }
+    if (s.contains('pet') || s.contains('gas') || s.contains('acidity') || s.contains('kabz') || s.contains('पेट') || s.contains('गैस')) {
+      return '🌿 पेट और पाचन के लिए:\n1. खाना खाने के बाद आधा चम्मच भुनी अजवाइन और काला नमक गुनगुने पानी से लें।\n2. सुबह पपीता और फाइबर युक्त भोजन खाएं।';
+    }
+    if (s.contains('bachat') || s.contains('paisa') || s.contains('budget') || s.contains('kamai') || s.contains('बचत') || s.contains('पैसे')) {
+      return '💰 स्मार्ट बचत और कमाई टिप्स:\n1. महीने की शुरुआत में ही 20% राशि अलग बचत खाते या SIP में रख दें।\n2. हमारे Budget Planner से रोज़ के छोटे खर्च लिखें।\n3. घर बैठे टिफिन, सिलाई, मेहंदी या YouTube/Instagram रील्स से अतिरिक्त आय शुरू करें।';
+    }
+    if (s.contains('khana') || s.contains('recipe') || s.contains('nashta') || s.contains('sabji') || s.contains('रेसिपी') || s.contains('नाश्ता') || s.contains('खाना')) {
+      return '🍲 आज के झटपट और स्वादिष्ट विकल्प:\n1. सुबह के लिए: वेजिटेबल पोहा, मूंग दाल चीला या उपमा।\n2. लंच/डिनर के लिए: पनीर भुर्जी, दाल तड़का, जीरा आलू या मिक्स वेज पुलाव।\nआप हमारे "🍳 रेसिपी फाइंडर" में सब्जियां चुनकर पूरी विधि भी देख सकती हैं!';
+    }
+    if (s.contains('neend') || s.contains('stress') || s.contains('tanaav') || s.contains('नींद') || s.contains('तनाव')) {
+      return '🌙 अच्छी नींद और तनाव मुक्ति:\n1. सोने से 30 मिनट पहले मोबाइल फ़ोन दूर रख दें।\n2. 5 मिनट गहरा अनुलोम-विलोम प्राणायाम करें और गुनगुना हल्दी दूध पिएं।';
+    }
+    return '🌸 सखी सलाह: आपकी अच्छी सेहत के लिए रोज़ 8 गिलास पानी पिएं, 20 मिनट योग या पैदल चलें, ताज़े फल-सब्ज़ियां खाएं और मन को प्रसन्न रखें। आप मुझसे वज़न, पीरियड्स, त्वचा, बाल, रेसिपी या बचत के बारे में भी पूछ सकती हैं!';
+  }
+
+  Future<void> _askSakhi() async {
+    final text = _qCtrl.text.trim();
+    if (text.isEmpty) return;
     setState(() {
-      messages.add({'sender': 'user', 'text': q});
+      messages.add({'sender': 'user', 'text': text});
       _qCtrl.clear();
-      isThinking = true;
+      isLoading = true;
     });
-
-    for (final entry in offlineBrain.entries) {
-      if (q.toLowerCase().contains(entry.key)) {
-        await Future.delayed(const Duration(milliseconds: 350));
-        _finishReply(entry.value);
-        return;
-      }
-    }
-
+    String reply = _offlineBrain(text);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      for (final k in ['recipe', 'kitchen', 'beauty', 'salon', 'bhakti', 'yoga', 'tiffin', 'tips']) {
-        final raw = prefs.getString('smart_content_$k');
-        if (raw != null) {
-          final list = jsonDecode(raw) as List;
-          for (final item in list) {
-            final title = (item['title'] ?? '').toString();
-            if (q.split(' ').any((w) => w.length > 2 && title.toLowerCase().contains(w.toLowerCase()))) {
-              _finishReply('✨ ${item['title']}\n\n${item['ing'] ?? ''}\n\n${item['steps'] ?? ''}');
-              return;
-            }
-          }
-        }
+      final prompt = Uri.encodeComponent('Answer in warm, helpful Hindi in 4 short bullet points for an Indian woman: $text');
+      final res = await http.get(Uri.parse('https://pollinations.ai')).timeout(const Duration(seconds: 6));
+      final body = res.body.trim();
+      if (res.statusCode == 200 && body.length > 10 && !body.toLowerCase().contains('<!doctype') && !body.toLowerCase().contains('<html')) {
+        reply = body;
       }
     } catch (_) {}
-
-    try {
-      final prompt = Uri.encodeComponent('तुम SheCare Sakhi हो, भारतीय महिलाओं की प्यारी सहेली। इस सवाल का संक्षिप्त और सरल जवाब हिंदी में दो: $q');
-      final res = await http.get(Uri.parse('https://pollinations.ai')).timeout(const Duration(seconds: 12));
-      if (res.statusCode == 200 && res.body.trim().isNotEmpty) {
-        _finishReply('🤖 ${res.body.trim()}');
-        return;
-      }
-    } catch (_) {}
-
-    _finishReply('🌸 सखी, मैं आपकी मदद के लिए हमेशा तैयार हूँ! कृपया अपना सवाल स्पष्ट लिखें या नए विषयों के लिए इंटरनेट चालू रखें।');
-  }
-
-  void _finishReply(String reply) {
     if (!mounted) return;
     setState(() {
-      isThinking = false;
       messages.add({'sender': 'ai', 'text': reply});
+      isLoading = false;
     });
-    _speak(reply);
-  }
-
-  @override
-  void dispose() {
-    _tts.stop();
-    super.dispose();
+    if (voiceOn) {
+      await _tts.stop();
+      await _tts.speak(reply.replaceAll(RegExp(r'[^\u0900-\u097Fa-zA-Z0-9\s.,!?]'), ''));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final quickPrompts = ['पीरियड्स दर्द उपाय', 'चेहरे पर निखार', 'सिर दर्द और तनाव', 'वजन कम कैसे करें', 'स्मार्ट बचत टिप्स'];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('🤖 सखी AI (Voice Assistant)'),
-        backgroundColor: Colors.pink,
+        title: const Text('🤖 सखी AI असिस्टेंट'),
+        backgroundColor: Colors.purple,
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: Icon(voiceEnabled ? Icons.volume_up : Icons.volume_off),
-            onPressed: () {
-              setState(() => voiceEnabled = !voiceEnabled);
-              if (!voiceEnabled) _tts.stop();
-            },
-          ),
+          IconButton(icon: Icon(voiceOn ? Icons.volume_up : Icons.volume_off), onPressed: () => setState(() => voiceOn = !voiceOn)),
         ],
       ),
       body: Column(
         children: [
-          SizedBox(
-            height: 44,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              itemCount: quickPrompts.length,
-              itemBuilder: (c, i) => Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ActionChip(label: Text(quickPrompts[i], style: const TextStyle(fontSize: 12)), onPressed: () => _askSakhi(quickPrompts[i])),
-              ),
-            ),
-          ),
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: messages.length,
-              itemBuilder: (c, i) {
+              itemBuilder: (_, i) {
                 final isUser = messages[i]['sender'] == 'user';
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
+                    margin: const EdgeInsets.symmetric(vertical: 5),
                     padding: const EdgeInsets.all(12),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
-                    decoration: BoxDecoration(color: isUser ? Colors.pink.shade100 : Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 3)]),
-                    child: Text(messages[i]['text'] ?? '', style: const TextStyle(fontSize: 14.5)),
+                    decoration: BoxDecoration(
+                      color: isUser ? Colors.purple : Colors.purple.shade50,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(messages[i]['text']!, style: TextStyle(color: isUser ? Colors.white : Colors.black87, fontSize: 15)),
                   ),
                 );
               },
             ),
           ),
-          if (isThinking) const Padding(padding: EdgeInsets.all(8), child: Text('🤖 सखी सोच रही है...', style: TextStyle(color: Colors.pink, fontWeight: FontWeight.bold))),
-          Padding(
-            padding: const EdgeInsets.all(10),
+          if (isLoading) const Padding(padding: EdgeInsets.all(6), child: Text('सखी सोच रही है... ✨', style: TextStyle(color: Colors.purple))),
+          Container(
+            padding: const EdgeInsets.all(8),
+            color: Colors.white,
             child: Row(
               children: [
-                FloatingActionButton.small(backgroundColor: isListening ? Colors.red : Colors.pink, foregroundColor: Colors.white, onPressed: _toggleMic, child: Icon(isListening ? Icons.mic : Icons.mic_none)),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'बोलें या अपना सवाल लिखें...', border: OutlineInputBorder()))),
-                const SizedBox(width: 8),
-                IconButton(icon: const Icon(Icons.send, color: Colors.pink, size: 28), onPressed: () => _askSakhi(_qCtrl.text)),
+                IconButton(
+                  icon: Icon(isListening ? Icons.mic : Icons.mic_none, color: isListening ? Colors.red : Colors.purple, size: 28),
+                  onPressed: _toggleMic,
+                ),
+                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'बोलें या लिखें (जैसे: वजन कैसे कम करें)...', border: OutlineInputBorder()))),
+                const SizedBox(width: 6),
+                IconButton(icon: const Icon(Icons.send, color: Colors.purple, size: 28), onPressed: _askSakhi),
               ],
             ),
           ),
@@ -2482,223 +2436,791 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
     );
   }
 }
-      
-        
-class SakhiActivityZonePage extends StatefulWidget {
-  const SakhiActivityZonePage({super.key});
+     class ArtiThaliPage extends StatefulWidget {
+  const ArtiThaliPage({super.key});
   @override
-  State<SakhiActivityZonePage> createState() => _SakhiActivityZonePageState();
+  State<ArtiThaliPage> createState() => _ArtiThaliPageState();
 }
 
-class _SakhiActivityZonePageState extends State<SakhiActivityZonePage> with SingleTickerProviderStateMixin {
-  int malaCount = 0;
-  int plantWaterDrops = 1;
-  int glowDay = 1;
+class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateMixin {
+  late AnimationController _rotCtrl;
+  late AnimationController _flowerCtrl;
+  final FlutterTts _tts = FlutterTts();
   bool diyaLit = true;
-  bool flowerShower = false;
-  late AnimationController _thaliCtrl;
+  bool showFlowers = false;
 
   @override
   void initState() {
     super.initState();
-    _thaliCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
-    _loadProgress();
+    _rotCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();
+    _flowerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.45);
   }
 
-  Future<void> _loadProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      malaCount = prefs.getInt('sakhi_mala') ?? 0;
-      plantWaterDrops = prefs.getInt('sakhi_plant_drops') ?? 1;
-      glowDay = prefs.getInt('sakhi_glow_day') ?? 1;
+  @override
+  void dispose() {
+    _rotCtrl.dispose();
+    _flowerCtrl.dispose();
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _ringBell() async {
+    HapticFeedback.heavyImpact();
+    SystemSound.play(SystemSoundType.click);
+    await _tts.stop();
+    await _tts.speak('टन्ननन... टन्ननन... ॐ जय जगदीश हरे');
+  }
+
+  void _showerFlowers() {
+    HapticFeedback.lightImpact();
+    setState(() => showFlowers = true);
+    _flowerCtrl.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => showFlowers = false);
     });
   }
 
-  Future<void> _saveProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('sakhi_mala', malaCount);
-    await prefs.setInt('sakhi_plant_drops', plantWaterDrops);
-    await prefs.setInt('sakhi_glow_day', glowDay);
-  }
-
-  void _openMagicEnvelope() {
-    final blessings = [
-      '💌 आज का शुभ संदेश: आप जितनी कोमल हैं, उतनी ही शक्तिशाली भी हैं—आज अपने लिए 15 मिनट ज़रूर निकालें! 🌸',
-      '💌 आज का लकी उपाय: सुबह घर के मुख्य द्वार पर हल्का जल छिड़कें और मुस्कुराकर दिन की शुरुआत करें—सारे काम बनेंगे! ✨',
-      '💌 सखी आशीर्वाद: ईश्वर आपके घर-परिवार में सुख, समृद्धि और उत्तम स्वास्थ्य की वर्षा करें! 🙏💖',
-    ];
-    showDialog(context: context, builder: (_) => AlertDialog(title: const Text('💌 आज का जादुई लिफ़ाफ़ा'), content: Text(blessings[DateTime.now().day % blessings.length], style: const TextStyle(fontSize: 16)), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('धन्यवाद सखी 💖'))]));
-  }
-
-  void _openPaheliDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('🧠 आज की मज़ेदार पहेली'),
-        content: const Text('पहेली: ऐसी कौन-सी चीज़ है जो जितना ज़्यादा सूखती है, उतनी ही गीली होती जाती है?\n\nसही उत्तर: तौलिया (Towel) 🧺✨'),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white),
-            onPressed: () { setState(() => plantWaterDrops++); _saveProgress(); Navigator.pop(context); },
-            child: const Text('इनाम पाएं (+1 बूंद 💧)'),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('🪔 डिजिटल आरती थाली'), backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
+      body: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.orange.shade100, Colors.amber.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text('॥ श्री गणेशाय नमः ॥', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                const SizedBox(height: 24),
+                GestureDetector(
+                  onTap: () => setState(() => diyaLit = !diyaLit),
+                  child: RotationTransition(
+                    turns: _rotCtrl,
+                    child: Container(
+                      width: 220,
+                      height: 220,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [diyaLit ? Colors.amber.shade300 : Colors.grey.shade400, Colors.deepOrange.shade700]),
+                        boxShadow: [BoxShadow(color: diyaLit ? Colors.orange.withOpacity(0.6) : Colors.black26, blurRadius: 25, spreadRadius: 5)],
+                        border: Border.all(color: Colors.amber, width: 5),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(diyaLit ? '🔥' : '💨', style: const TextStyle(fontSize: 42)),
+                          const Text('🪔', style: TextStyle(fontSize: 64)),
+                          const Text('🌺 🍚 🌿', style: TextStyle(fontSize: 22)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(diyaLit ? 'दीपक प्रज्वलित है ✨ (बुझाने के लिए टच करें)' : 'दीपक बुझा हुआ है (जलाने के लिए टच करें)', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
+                const SizedBox(height: 28),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+                      onPressed: _ringBell,
+                      icon: const Icon(Icons.notifications_active),
+                      label: const Text('🔔 घंटी बजाएं', style: TextStyle(fontSize: 16)),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+                      onPressed: _showerFlowers,
+                      icon: const Icon(Icons.local_florist),
+                      label: const Text('🌸 फूल बरसाएं', style: TextStyle(fontSize: 16)),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: diyaLit ? Colors.grey.shade700 : Colors.deepOrange, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+                      onPressed: () => setState(() => diyaLit = !diyaLit),
+                      icon: Icon(diyaLit ? Icons.flashlight_off : Icons.local_fire_department),
+                      label: Text(diyaLit ? 'दीपक बुझाएं' : 'दीपक जलाएं', style: const TextStyle(fontSize: 16)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
+          if (showFlowers)
+            AnimatedBuilder(
+              animation: _flowerCtrl,
+              builder: (_, __) {
+                final topPos = _flowerCtrl.value * MediaQuery.of(context).size.height * 0.8;
+                return Positioned(
+                  top: topPos,
+                  left: 20,
+                  right: 20,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Text('🌸', style: TextStyle(fontSize: 36)),
+                      Text('🌺', style: TextStyle(fontSize: 40)),
+                      Text('🌼', style: TextStyle(fontSize: 34)),
+                      Text('🌹', style: TextStyle(fontSize: 38)),
+                      Text('🌸', style: TextStyle(fontSize: 36)),
+                    ],
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
   }
-void _openFridgeRecipeFinder() {
-  final selected = <String>{};
-  final items = ['आलू', 'पनीर', 'टमाटर', 'गोभी', 'सूजी', 'दही', 'बेसन', 'चावल'];
-  showDialog(
-    context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setModal) => AlertDialog(
-        title: const Text('🍳 फ्रिज में क्या रखा है?'),
-        content: Wrap(
-          spacing: 6,
-          children: items.map((it) => FilterChip(
-            label: Text(it),
-            selected: selected.contains(it),
-            onSelected: (v) => setModal(() => v ? selected.add(it) : selected.remove(it)),
-          )).toList(),
-        ),
-        actions: [
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
-            onPressed: () {
-              Navigator.pop(ctx);
-              final dish = selected.contains('पनीर')
-                  ? 'शाही पनीर या पनीर भुर्जी पराठा 🧀'
-                  : selected.contains('गोभी')
-                      ? 'चटपटी आलू-गोभी सब्ज़ी या गोभी पराठा 🥦'
-                      : selected.contains('सूजी')
-                          ? 'इंस्टेंट रवा इडली या वेज उपमा 🥣'
-                          : 'आलू-टमाटर की रसेदार सब्ज़ी या बेसन चीला 🍛';
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('👩‍🍳 सुझाव: आज आप "$dish" बना सकती हैं!')));
-            },
-            child: const Text('रेसिपी बताएं ✨'),
-          ),
-        ],
-      ),
-    ),
-  );
 }
-  
+      class JapMalaPage extends StatefulWidget {
+  const JapMalaPage({super.key});
   @override
-  void dispose() {
-    _thaliCtrl.dispose();
-    super.dispose();
-  }
-    @override
-  Widget build(BuildContext context) {
-    final plantStage = plantWaterDrops >= 10
-        ? '🌺 खिला हुआ सुंदर कमल का फूल (पूर्ण विकसित!)'
-        : plantWaterDrops >= 5
-            ? '🌿 हरी पत्तियों और कलियों वाला पौधा'
-            : '🌱 नन्हा अंकुरित तुलसी का पौधा';
+  State<JapMalaPage> createState() => _JapMalaPageState();
+}
 
+class _JapMalaPageState extends State<JapMalaPage> {
+  int count = 0;
+  int totalMalas = 0;
+  String mantra = 'ॐ नमः शिवाय';
+  final List<String> mantras = ['ॐ नमः शिवाय', 'श्री कृष्णाय नमः', 'ॐ गं गणपतये नमः', 'ॐ नमो भगवते वासुदेवाय', 'राधे राधे'];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      count = p.getInt('jap_count') ?? 0;
+      totalMalas = p.getInt('jap_malas') ?? 0;
+    });
+  }
+
+  Future<void> _chant() async {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      count++;
+      if (count >= 108) {
+        count = 0;
+        totalMalas++;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎉 बधाई हो! आपकी 108 मनकों की एक माला पूरी हुई!')));
+      }
+    });
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('jap_count', count);
+    await p.setInt('jap_malas', totalMalas);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeBead = count % 18;
     return Scaffold(
-      appBar: AppBar(title: const Text('🎮 सखी एक्टिविटी व रिवॉर्ड ज़ोन'), backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          Card(
-            color: Colors.orange.shade50,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  const Text('🪔 डिजिटल आरती थाली', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
-                  const SizedBox(height: 10),
-                  RotationTransition(
-                    turns: _thaliCtrl,
-                    child: Container(
-                      width: 105,
-                      height: 105,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.amber.shade200, border: Border.all(color: Colors.deepOrange, width: 3)),
-                      child: Center(child: Text(diyaLit ? (flowerShower ? '🌸🪔🌸' : '🪔✨') : '🪔', style: const TextStyle(fontSize: 40))),
+      appBar: AppBar(title: const Text('📿 108 डिजिटल जप माला'), backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            DropdownButtonFormField<String>(
+              value: mantra,
+              decoration: const InputDecoration(labelText: 'अपना मंत्र चुनें', border: OutlineInputBorder()),
+              items: mantras.map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontWeight: FontWeight.bold)))).toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => mantra = v);
+              },
+            ),
+            const SizedBox(height: 14),
+            Text('पूर्ण मालाएं: $totalMalas  |  वर्तमान जप: $count / 108', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.pink)),
+            const SizedBox(height: 20),
+            Expanded(
+              child: GestureDetector(
+                onTap: _chant,
+                child: Center(
+                  child: SizedBox(
+                    width: 270,
+                    height: 270,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ...List.generate(18, (i) {
+                          final angle = (i * 20) * 3.14159 / 180;
+                          final isCurrent = i == activeBead;
+                          const radius = 105.0;
+                          return Transform.translate(
+                            offset: Offset(radius * math.cos(angle), radius * math.sin(angle)),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              width: isCurrent ? 34 : 20,
+                              height: isCurrent ? 34 : 20,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isCurrent ? Colors.amber : Colors.brown.shade600,
+                                border: Border.all(color: isCurrent ? Colors.deepOrange : Colors.amber.shade200, width: isCurrent ? 3 : 1.5),
+                                boxShadow: isCurrent ? [const BoxShadow(color: Colors.amber, blurRadius: 12, spreadRadius: 2)] : [],
+                              ),
+                              child: isCurrent ? const Center(child: Text('ॐ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))) : null,
+                            ),
+                          );
+                        }),
+                        Container(
+                          width: 125,
+                          height: 125,
+                          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.pink.shade50, border: Border.all(color: Colors.pink, width: 2)),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('$count', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.pink)),
+                              const Text('मनका आगे बढ़ाएं', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ElevatedButton(onPressed: () => setState(() => diyaLit = !diyaLit), child: Text(diyaLit ? '🔥 दीपक जल रहा' : '🔥 दीपक जलाएं')),
-                      ElevatedButton(onPressed: () { HapticFeedback.heavyImpact(); SystemSound.play(SystemSoundType.click); }, child: const Text('🔔 घंटी')),
-                      ElevatedButton(onPressed: () => setState(() => flowerShower = !flowerShower), child: const Text('🌸 फूल')),
-                    ],
-                  ),
+                ),
+              ),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 52)),
+              onPressed: _chant,
+              icon: const Icon(Icons.touch_app),
+              label: Text('📿 जप करें ($mantra)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+      class VirtualGardenPage extends StatefulWidget {
+  const VirtualGardenPage({super.key});
+  @override
+  State<VirtualGardenPage> createState() => _VirtualGardenPageState();
+}
+
+class _VirtualGardenPageState extends State<VirtualGardenPage> {
+  int plantIndex = 0;
+  int stage = 0;
+  int bonusDrops = 0;
+  int lastWaterMs = 0;
+
+  final List<Map<String, String>> plants = [
+    {'name': '🌹 शाही गुलाब', 'seed': '🪴 मिट्टी में गुलाब का बीज', 'sprout': '🌱 नन्हा गुलाब अंकुर', 'plant': '🌿 हरी पत्तियों वाला पौधा', 'flower': '🌷 खिलती गुलाब की कली', 'fruit': '🌹 महकता पूरा गुलाब तैयार!'},
+    {'name': '🥭 मीठा आम', 'seed': '🪴 गमले में आम की गुठली (बीज)', 'sprout': '🌱 आम का नन्हा अंकुर', 'plant': '🌿 हरा-भरा आम का पौधा', 'flower': '🌼 आम के बौर (फूल)', 'fruit': '🥭 रसीले मीठे पके आम लग गए!'},
+    {'name': '🍓 मीठी स्ट्रॉबेरी', 'seed': '🪴 गमले में स्ट्रॉबेरी बीज', 'sprout': '🌱 स्ट्रॉबेरी का अंकुर', 'plant': '🌿 फैलती हरी बेल', 'flower': '🌸 सफेद सुंदर फूल', 'fruit': '🍓 लाल रसीली स्ट्रॉबेरी तैयार!'},
+    {'name': '🍎 कश्मीरी सेब', 'seed': '🪴 गमले में सेब का बीज', 'sprout': '🌱 नन्हा सेब अंकुर', 'plant': '🌿 सेब का हरा पौधा', 'flower': '🌸 गुलाबी सेब के फूल', 'fruit': '🍎 लाल मीठे सेब पक गए!'},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      plantIndex = p.getInt('vg_plant') ?? 0;
+      stage = p.getInt('vg_stage') ?? 0;
+      bonusDrops = p.getInt('vg_bonus') ?? 0;
+      lastWaterMs = p.getInt('vg_last_water') ?? 0;
+    });
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('vg_plant', plantIndex);
+    await p.setInt('vg_stage', stage);
+    await p.setInt('vg_bonus', bonusDrops);
+    await p.setInt('vg_last_water', lastWaterMs);
+  }
+
+  Duration _remainingTime() {
+    final diff = DateTime.now().millisecondsSinceEpoch - lastWaterMs;
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (diff >= dayMs) return Duration.zero;
+    return Duration(milliseconds: dayMs - diff);
+  }
+
+  Future<void> _waterPlant({bool useBonus = false}) async {
+    if (stage >= 4) return;
+    if (useBonus) {
+      if (bonusDrops <= 0) return;
+      setState(() {
+        bonusDrops--;
+        stage++;
+      });
+    } else {
+      if (_remainingTime() > Duration.zero) return;
+      setState(() {
+        lastWaterMs = DateTime.now().millisecondsSinceEpoch;
+        stage++;
+      });
+    }
+    await _save();
+  }
+
+  Future<void> _harvestAndNext() async {
+    setState(() {
+      stage = 0;
+      plantIndex = (plantIndex + 1) % plants.length;
+    });
+    await _save();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = plants[plantIndex];
+    final stageTexts = [cur['seed']!, cur['sprout']!, cur['plant']!, cur['flower']!, cur['fruit']!];
+    final stageEmojis = ['🪴', '🌱', '🌿', '🌸', cur['name']!.split(' ').first];
+    final rem = _remainingTime();
+    final canDailyWater = rem == Duration.zero && stage < 4;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('🌸 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('पौधा ${plantIndex + 1}/${plants.length}: ${cur['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
+            const SizedBox(height: 6),
+            Text('बोनस पानी की बूंदें: $bonusDrops 💧', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.green, width: 2)),
+              child: Column(
+                children: [
+                  Text(stageEmojis[stage], style: const TextStyle(fontSize: 80)),
+                  const SizedBox(height: 12),
+                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
+                  const SizedBox(height: 6),
+                  Text('चरण ${stage + 1} / 5', style: const TextStyle(color: Colors.black54)),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Text('📿', style: TextStyle(fontSize: 34)),
-              title: Text('108 जप माला: $malaCount / 108', style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('हर टच पर माला का मनका बढ़ेगा'),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
-                onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  setState(() {
-                    malaCount++;
-                    if (malaCount >= 108) { malaCount = 0; plantWaterDrops += 2; }
-                  });
-                  _saveProgress();
+            const SizedBox(height: 20),
+            if (stage >= 4)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: _harvestAndNext,
+                icon: const Icon(Icons.celebration),
+                label: const Text('🎉 फल/फूल तोड़ें और नया बीज लगाएं 🌱', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              )
+            else ...[
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: canDailyWater ? Colors.green : Colors.grey, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
+                onPressed: canDailyWater ? () => _waterPlant(useBonus: false) : null,
+                icon: const Icon(Icons.water_drop),
+                label: Text(canDailyWater ? '💧 आज का पानी दें (अगला चरण)' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
+              ),
+              const SizedBox(height: 10),
+              if (bonusDrops > 0)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 46)),
+                  onPressed: () => _waterPlant(useBonus: true),
+                  icon: const Icon(Icons.bolt),
+                  label: Text('⚡ बोनस बूंद से अभी सींचें ($bonusDrops 💧 शेष)'),
+                ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 46)),
+                onPressed: () async {
+                  setState(() => bonusDrops++);
+                  await _save();
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.blue, content: Text('🎁 +1 बोनस पानी की बूंद मिली!')));
                 },
-                child: const Text('+1 जप'),
+                icon: const Icon(Icons.play_circle_fill, color: Colors.deepOrange),
+                label: const Text('🎬 रिवॉर्ड बूंद पाएं (+1 बूंद 💧)'),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: Colors.green.shade50,
-            child: ListTile(
-              leading: const Text('🌸', style: TextStyle(fontSize: 34)),
-              title: Text('मेरा वर्चुअल बगीचा ($plantWaterDrops बूंदें 💧)', style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(plantStage),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                onPressed: () { setState(() => plantWaterDrops++); _saveProgress(); },
-                child: const Text('💧 सींचें'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: Colors.pink.shade50,
-            child: ListTile(
-              leading: const Text('🧘‍♀️', style: TextStyle(fontSize: 34)),
-              title: Text('21-दिन निखार यात्रा (दिन $glowDay / 21)', style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('सूर्य नमस्कार + गुलाब जल लगाएं ✨'),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white),
-                onPressed: () { setState(() { if (glowDay < 21) glowDay++; plantWaterDrops++; }); _saveProgress(); },
-                child: const Text('पूरा ✅'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: ElevatedButton.icon(onPressed: _openMagicEnvelope, icon: const Text('💌'), label: const Text('जादुई लिफ़ाफ़ा'))),
-              const SizedBox(width: 8),
-              Expanded(child: ElevatedButton.icon(onPressed: _openPaheliDialog, icon: const Text('🧠'), label: const Text('हिंदी पहेली'))),
             ],
-          ),
-                    const SizedBox(height: 8),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
-            onPressed: _openFridgeRecipeFinder,
-            icon: const Text('🍳'),
-            label: const Text('"फ्रिज में क्या रखा है?" — स्मार्ट रेसिपी फाइंडर'),
-          ),
-          
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}class GlowJourneyPage extends StatefulWidget {
+  const GlowJourneyPage({super.key});
+  @override
+  State<GlowJourneyPage> createState() => _GlowJourneyPageState();
+}
+
+class _GlowJourneyPageState extends State<GlowJourneyPage> {
+  int day = 1;
+  int lastDoneMs = 0;
+
+  final List<String> tasks = [
+    'दिन 1: सुबह खाली पेट 1 गिलास गुनगुना नींबू पानी पिएं और 5 सूर्य नमस्कार करें।',
+    'दिन 2: चेहरे पर कच्चे दूध और गुलाब जल से 5 मिनट हल्की मसाज करें।',
+    'दिन 3: आज पूरे दिन चीनी और मैदा बिल्कुल न खाएं, ताज़े फल खाएं।',
+    'दिन 4: 15 मिनट अनुलोम-विलोम और कपालभाति प्राणायाम करें।',
+    'दिन 5: बेसन, हल्दी और दही का प्राकृतिक उबटन चेहरे पर लगाएं।',
+    'दिन 6: रात को सोने से पहले नाभि और पैरों के तलवों में सरसों/नारियल तेल लगाएं।',
+    'दिन 7: आज अपने लिए 30 मिनट निकालकर मनपसंद संगीत सुनें या टहलें।',
+    'दिन 8: मुल्तानी मिट्टी और गुलाब जल का फेस पैक लगाएं।',
+    'दिन 9: बालों में गुनगुने आंवला या नारियल तेल से चंपी करें।',
+    'दिन 10: आज कम से कम 8–10 गिलास पानी ज़रूर पिएं।',
+    'दिन 11: खीरे के रस से आंखों के नीचे काले घेरों पर ठंडक दें।',
+    'दिन 12: 20 मिनट तेज़ वॉक या डांस वर्कआउट करें।',
+    'दिन 13: रात के भोजन में केवल हल्का सूप या खिचड़ी लें।',
+    'दिन 14: एलोवेरा जेल और विटामिन-E से चेहरे पर ग्लो मसाज करें।',
+    'दिन 15: 10 मिनट ध्यान (Meditation) करें और सकारात्मक विचार लिखें।',
+    'दिन 16: पपीते के गूदे से चेहरे की प्राकृतिक क्लींजिंग करें।',
+    'दिन 17: सुबह अंकुरित मूंग और चना नाश्ते में खाएं।',
+    'दिन 18: कॉफी और शहद मिलाकर हाथों-पैरों का स्क्रब करें।',
+    'दिन 19: आज पूरे दिन बिना गुस्सा किए मुस्कुराते रहें।',
+    'दिन 20: हल्दी वाला गुनगुना दूध पिएं और 8 घंटे की पूरी नींद लें।',
+    'दिन 21: बधाई हो! आज अपना पसंदीदा परिधान पहनें और आईने में खुद की मुस्कान देखें ✨',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      day = p.getInt('gj_day') ?? 1;
+      lastDoneMs = p.getInt('gj_last') ?? 0;
+    });
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('gj_day', day);
+    await p.setInt('gj_last', lastDoneMs);
+  }
+
+  Duration _remaining() {
+    final diff = DateTime.now().millisecondsSinceEpoch - lastDoneMs;
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (diff >= dayMs) return Duration.zero;
+    return Duration(milliseconds: dayMs - diff);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rem = _remaining();
+    final isCompletedAll = day > 21;
+    final canDoToday = !isCompletedAll && rem == Duration.zero;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('🧘‍♀️ 21-दिन निखार यात्रा'), backgroundColor: Colors.pink, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(isCompletedAll ? '🎉 21-दिन की यात्रा पूर्ण हुई!' : 'दिन $day / 21', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.pink)),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: (isCompletedAll ? 21 : day) / 21, minHeight: 10, color: Colors.pink, backgroundColor: Colors.pink.shade100),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(color: Colors.pink.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.pink)),
+              child: Text(
+                isCompletedAll ? 'शानदार सखी! आपने लगातार 21 दिनों तक खुद की देखभाल की है। अब आप नई 21-दिन यात्रा फिर से शुरू कर सकती हैं!' : tasks[day - 1],
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 24),
+            if (isCompletedAll)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: () async {
+                  setState(() {
+                    day = 1;
+                    lastDoneMs = 0;
+                  });
+                  await _save();
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('🔄 नई 21-दिन यात्रा शुरू करें (Reset)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              )
+            else
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: canDoToday ? Colors.pink : Colors.grey, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: canDoToday
+                    ? () async {
+                        setState(() {
+                          day++;
+                          lastDoneMs = DateTime.now().millisecondsSinceEpoch;
+                        });
+                        await _save();
+                      }
+                    : null,
+                icon: const Icon(Icons.check_circle),
+                label: Text(canDoToday ? '✅ आज का टास्क पूरा किया' : '⏳ अगला दिन ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद खुलेगा'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}class MagicEnvelopePage extends StatefulWidget {
+  const MagicEnvelopePage({super.key});
+  @override
+  State<MagicEnvelopePage> createState() => _MagicEnvelopePageState();
+}
+
+class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
+  int msgIndex = 0;
+  int lastOpenMs = 0;
+
+  final List<String> blessings = [
+    '✨ आज आपका आत्मविश्वास ही आपका सबसे बड़ा गहना है—आप जो भी ठान लेंगी, वह ज़रूर पूरा होगा!',
+    '🌸 घर की उत्तर-पूर्व दिशा में एक छोटा पौधा या साफ़ जल रखें, मन में शांति और सकारात्मकता बनी रहेगी।',
+    '💫 आपकी मुस्कान पूरे परिवार की ताकत है—आज खुद पर गर्व करें और 10 मिनट शांति से बैठें।',
+    '🍀 आज किसी ज़रूरतमंद या पक्षियों को दाना-पानी दें, रुके हुए शुभ कार्य बनने लगेंगे।',
+    '🌟 हर नया दिन एक नई शुरुआत लेकर आता है—बीती बातों को छोड़कर अपने सपनों की ओर कदम बढ़ाएं।',
+    '💖 आप एक अद्भुत और सशक्त नारी हैं—आज अपने स्वास्थ्य को पहली प्राथमिकता दें।',
+    '🪔 शाम को घर के मुख्य द्वार पर घी का दीपक जलाएं, सुख-समृद्धि का वास होगा।',
+    '🌺 आपकी मेहनत और धैर्य जल्द ही मीठा फल देने वाला है—हिम्मत बनाए रखें!',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      msgIndex = p.getInt('me_idx') ?? 0;
+      lastOpenMs = p.getInt('me_last') ?? 0;
+    });
+  }
+
+  Duration _remaining() {
+    final diff = DateTime.now().millisecondsSinceEpoch - lastOpenMs;
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (diff >= dayMs) return Duration.zero;
+    return Duration(milliseconds: dayMs - diff);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rem = _remaining();
+    final isLocked = rem > Duration.zero;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('💌 आज का जादुई लिफ़ाफ़ा'), backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(isLocked ? '📨' : '💌', style: const TextStyle(fontSize: 80)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.deepOrange, width: 2)),
+              child: Text(
+                isLocked ? blessings[msgIndex % blessings.length] : 'आपके लिए आज का विशेष शुभ संदेश तैयार है! नीचे बटन दबाकर लिफ़ाफ़ा खोलें ✨',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: isLocked ? Colors.grey : Colors.deepOrange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+              onPressed: isLocked
+                  ? null
+                  : () async {
+                      final p = await SharedPreferences.getInstance();
+                      setState(() {
+                        msgIndex = (msgIndex + 1) % blessings.length;
+                        lastOpenMs = DateTime.now().millisecondsSinceEpoch;
+                      });
+                      await p.setInt('me_idx', msgIndex);
+                      await p.setInt('me_last', lastOpenMs);
+                    },
+              icon: const Icon(Icons.mail_outline),
+              label: Text(isLocked ? '⏳ अगला लिफ़ाफ़ा ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद खुलेगा' : '✨ जादुई लिफ़ाफ़ा खोलें'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-        
+
+class HindiPaheliPage extends StatefulWidget {
+  const HindiPaheliPage({super.key});
+  @override
+  State<HindiPaheliPage> createState() => _HindiPaheliPageState();
+}
+
+class _HindiPaheliPageState extends State<HindiPaheliPage> {
+  int idx = 0;
+  bool showAns = false;
+
+  final List<Map<String, String>> paheliyan = [
+    {'q': 'ऐसी कौन-सी चीज़ है जो जितनी ज़्यादा बढ़ती है, उतनी ही कम होती जाती है?', 'a': 'उम्र (Age)! 🎂'},
+    {'q': 'वह क्या है जो पूरे कमरे में भर जाता है पर जगह बिल्कुल नहीं घेरता?', 'a': 'रोशनी (प्रकाश)! 💡'},
+    {'q': 'कटोरे पर कटोरा, बेटा बाप से भी गोरा—बताओ क्या?', 'a': 'नारियल! 🥥'},
+    {'q': 'ऐसी कौन-सी चीज़ है जिसे हम खा भी सकते हैं और पी भी सकते हैं?', 'a': 'नारियल (पानी और गरी)! 🌴'},
+    {'q': 'बिना पंख के उड़ती हूँ, बिना आंख के रोती हूँ—बताओ मैं कौन हूँ?', 'a': 'बादल! ☁️'},
+    {'q': 'हरी थी मन भरी थी, लाख मोती जड़ी थी—बताओ क्या?', 'a': 'भुट्टा (मक्का)! 🌽'},
+    {'q': 'वह क्या है जो आपके पास है, पर उसका इस्तेमाल आपसे ज़्यादा दूसरे करते हैं?', 'a': 'आपका नाम! 😊'},
+    {'q': 'ऐसा कौन-सा फल है जिसके पेट में दांत होते हैं?', 'a': 'अनार! 🍎'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = paheliyan[idx % paheliyan.length];
+    return Scaffold(
+      appBar: AppBar(title: const Text('🧠 मज़ेदार हिंदी पहेली'), backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('पहेली #${idx + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.blue)),
+              child: Text(cur['q']!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 20),
+            if (showAns)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.green)),
+                child: Text('सही उत्तर: ${cur['a']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
+              ),
+            const SizedBox(height: 24),
+            if (!showAns)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: () async {
+                  final p = await SharedPreferences.getInstance();
+                  final b = (p.getInt('vg_bonus') ?? 0) + 1;
+                  await p.setInt('vg_bonus', b);
+                  setState(() => showAns = true);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎁 इनाम: आपके बगीचे के लिए +1 बोनस बूंद मिली!')));
+                },
+                icon: const Icon(Icons.visibility),
+                label: const Text('👀 उत्तर देखें (+1 बोनस बूंद 💧)', style: TextStyle(fontSize: 16)),
+              )
+            else
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: () => setState(() {
+                  idx++;
+                  showAns = false;
+                }),
+                icon: const Icon(Icons.arrow_forward),
+                label: const Text('➡️ अगली पहेली', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+      class FridgeRecipePage extends StatefulWidget {
+  const FridgeRecipePage({super.key});
+  @override
+  State<FridgeRecipePage> createState() => _FridgeRecipePageState();
+}
+
+class _FridgeRecipePageState extends State<FridgeRecipePage> {
+  final List<String> items = ['आलू', 'पनीर', 'टमाटर', 'गोभी', 'मटर', 'भिंडी', 'बेसन', 'सूजी', 'दाल', 'चावल', 'प्याज', 'पालक'];
+  final Set<String> selected = {'आलू'};
+
+  final List<Map<String, String>> allRecipes = [
+    {'tag': 'आलू', 'title': '🥔 चटपटे जीरा आलू', 'ing': 'उबले आलू 4, जीरा 1 चम्मच, हल्दी, धनिया पाउडर, हरी मिर्च, हरा धनिया, घी/तेल।', 'method': 'कड़ाही में तेल गर्म करके जीरा व हरी मिर्च तड़काएं। कटे हुए उबले आलू, हल्दी, नमक और धनिया पाउडर डालकर 5 मिनट सुनहरा भूनें। ऊपर से हरा धनिया व नींबू रस डालकर गरमागरम परोसें।'},
+    {'tag': 'आलू', 'title': '🥪 क्रिस्पी आलू सैंडविच', 'ing': 'उबले आलू 3, ब्रेड स्लाइस 6, प्याज, हरी मिर्च, चाट मसाला, मक्खन।', 'method': 'उबले आलू में बारीक प्याज, मिर्च, नमक और चाट मसाला मिलाकर भरावन बनाएं। ब्रेड के बीच भरें और तवे पर मक्खन लगाकर दोनों तरफ़ से सुनहरा सेकें।'},
+    {'tag': 'पनीर', 'title': '🧀 झटपट पनीर भुर्जी', 'ing': 'कद्दूकस पनीर 200g, प्याज 2, टमाटर 2, अदरक-लहसुन, हल्दी, गरम मसाला।', 'method': 'तेल में जीरा और प्याज सुनहरा भूनें। टमाटर व मसाले डालकर तेल छोड़ने तक पकाएं। अब कद्दूकस पनीर डालकर 3 मिनट भूनें और धनिया डालकर पराठे के साथ परोसें।'},
+    {'tag': 'पनीर', 'title': '🍛 शाही मटर पनीर', 'ing': 'पनीर 200g, हरी मटर 1 कप, टमाटर-प्याज पेस्ट, काजू पेस्ट, क्रीम, मसाले।', 'method': 'प्याज-टमाटर की ग्रेवी भूनकर मटर और थोड़ा पानी डालकर 7 मिनट पकाएं। पनीर के टुकड़े और गरम मसाला डालकर 3 मिनट धीमी आंच पर पकाएं।'},
+    {'tag': 'बेसन', 'title': '🥞 हेल्दी बेसन चीला', 'ing': 'बेसन 1 कप, बारीक प्याज, टमाटर, शिमला मिर्च, अजवाइन, हल्दी, नमक।', 'method': 'बेसन में पानी मिलाकर गाढ़ा घोल बनाएं और सारी कटी सब्जियां व मसाले डालें। गर्म तवे पर फैलाकर दोनों ओर से हल्का तेल लगाकर कुरकुरा सेकें।'},
+    {'tag': 'सूजी', 'title': '🍲 वेजिटेबल सूजी उपमा', 'ing': 'सूजी 1 कप, राई, करी पत्ता, मटर, गाजर, प्याज, नींबू रस।', 'method': 'सूजी को हल्का भून लें। कड़ाही में राई-करी पत्ता तड़काकर सब्जियां भूनें, 2.5 कप गर्म पानी व नमक डालें, फिर सूजी डालकर ढककर 4 मिनट पकाएं।'},
+    {'tag': 'दाल', 'title': '🍛 ढाबा स्टाइल दाल तड़का', 'ing': 'अरहर/मूंग दाल 1 कप, टमाटर, लहसुन, जीरा, हींग, लाल मिर्च, घी।', 'method': 'दाल को हल्दी-नमक के साथ उबाल लें। घी में जीरा, हींग, लहसुन और टमाटर का तड़का लगाकर उबली दाल में मिलाएं।'},
+    {'tag': 'पालक', 'title': '🥬 आयरन-रिच पालक पनीर', 'ing': 'पालक 1 गड्डी, पनीर 150g, लहसुन, अदरक, हरी मिर्च, जीरा, मलाई।', 'method': 'पालक को 2 मिनट उबालकर पीस लें। लहसुन-जीरा तड़काकर पालक पेस्ट पकाएं और पनीर के टुकड़े डालकर 3 मिनट उबालें।'},
+    {'tag': 'गोभी', 'title': '🥦 मसाला आलू-गोभी', 'ing': 'फूलगोभी 1, आलू 2, टमाटर, अदरक, हल्दी, धनिया-जीरा पाउडर।', 'method': 'तेल में जीरा और अदरक भूनकर गोभी व आलू डालें। सारे मसाले डालकर ढककर धीमी आंच पर 12 मिनट गलने तक पकाएं।'},
+    {'tag': 'भिंडी', 'title': '🥗 कुरकुरी मसाला भिंडी', 'ing': 'भिंडी 250g, प्याज 2, अमचूर पाउडर, हल्दी, धनिया पाउडर, सौंफ।', 'method': 'भिंडी को धोकर पोंछें और काट लें। तेल में जीरा-प्याज भूनकर भिंडी डालें और बिना ढके 10 मिनट पकाएं, अंत में अमचूर डालें।'},
+    {'tag': 'चावल', 'title': '🍚 वेज पुलाव / फ्राइड राइस', 'ing': 'बासमती चावल 1 कप, मटर, गाजर, शिमला मिर्च, जीरा, गरम मसाला।', 'method': 'घी में जीरा व सारी सब्जियां भूनें, भीगे हुए चावल और 2 कप पानी डालकर 2 सीटी आने तक पकाएं।'},
+    {'tag': 'टमाटर', 'title': '🍅 टमाटर की खट्टी-मीठी चटनी', 'ing': 'पके टमाटर 4, गुड़ 2 चम्मच, कलौंजी, सौंफ, लाल मिर्च, नमक।', 'method': 'तेल में कलौंजी-सौंफ तड़काकर कटे टमाटर गलने तक पकाएं, फिर गुड़ व नमक डालकर गाढ़ा होने तक पकाएं।'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final matched = allRecipes.where((r) => selected.contains(r['tag']) || selected.any((s) => r['ing']!.contains(s))).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('🍳 स्मार्ट रेसिपी फाइंडर'), backgroundColor: Colors.teal, foregroundColor: Colors.white),
+      body: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('आपके फ्रिज/किचन में क्या रखा है? चुनें:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: items.map((it) {
+                final isSel = selected.contains(it);
+                return FilterChip(
+                  label: Text(it, style: TextStyle(color: isSel ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
+                  selected: isSel,
+                  selectedColor: Colors.teal,
+                  onSelected: (v) => setState(() => v ? selected.add(it) : selected.remove(it)),
+                );
+              }).toList(),
+            ),
+            const Divider(height: 22),
+            Text('📋 मिली हुई रेसिपी (${matched.length}) — पूरी विधि सहित:', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Expanded(
+              child: matched.isEmpty
+                  ? const Center(child: Text('कृपया ऊपर से कम से कम एक सब्ज़ी या सामग्री चुनें 🥗'))
+                  : ListView.builder(
+                      itemCount: matched.length,
+                      itemBuilder: (_, i) {
+                        final r = matched[i];
+                        return Card(
+                          elevation: 3,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(r['title']!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.teal)),
+                                const SizedBox(height: 6),
+                                Text('🛒 सामग्री: ${r['ing']}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
+                                const SizedBox(height: 6),
+                                Text('👩‍🍳 बनाने की विधि: ${r['method']}', style: const TextStyle(color: Colors.black87, height: 1.4)),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+      
+      
+      
