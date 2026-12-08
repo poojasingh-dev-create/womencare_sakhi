@@ -361,8 +361,7 @@ _loadLiveQuotes();
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
         {'title': '🤖 सखी AI', 'icon': '🤖', 'page': const SakhiAIPage()},
-    {'title': '🎮 सखी ज़ोन', 'icon': '🎮', 'page': const SakhiActivityZonePage()},
-      
+    
      {'title': t['alarm']!, 'icon': '⏰', 'page': const AlarmPage()},
       {'title': t['water']!, 'icon': '🥤', 'page': const WaterPage()},
       {'title': t['tiffin']!, 'icon': '🍱', 'page': const KidsTiffinPage()},
@@ -576,7 +575,6 @@ _loadLiveQuotes();
             ],
           ),
         ),
-      ),
     );
   }
 
