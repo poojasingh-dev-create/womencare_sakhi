@@ -3161,7 +3161,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
   }
 }
          
-}class GlowJourneyPage extends StatefulWidget {
+class GlowJourneyPage extends StatefulWidget {
   const GlowJourneyPage({super.key});
   @override
   State<GlowJourneyPage> createState() => _GlowJourneyPageState();
@@ -3171,7 +3171,7 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
   int day = 1;
   int lastDoneMs = 0;
 
-  final List<String> tasks = [
+  List<String> tasks = [
     'दिन 1: सुबह खाली पेट 1 गिलास गुनगुना नींबू पानी पिएं और 5 सूर्य नमस्कार करें।',
     'दिन 2: चेहरे पर कच्चे दूध और गुलाब जल से 5 मिनट हल्की मसाज करें।',
     'दिन 3: आज पूरे दिन चीनी और मैदा बिल्कुल न खाएं, ताज़े फल खाएं।',
@@ -3207,6 +3207,20 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
       day = p.getInt('gj_day') ?? 1;
       lastDoneMs = p.getInt('gj_last') ?? 0;
     });
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final liveTasks = list
+            .where((e) => (e['category'] ?? '').toString().toLowerCase() == 'glow_journey')
+            .map((e) => (e['title'] ?? e['steps'] ?? '').toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        if (liveTasks.isNotEmpty && mounted) {
+          setState(() => tasks = liveTasks);
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _save() async {
@@ -3225,7 +3239,8 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
   @override
   Widget build(BuildContext context) {
     final rem = _remaining();
-    final isCompletedAll = day > 21;
+    final total = tasks.length;
+    final isCompletedAll = day > total;
     final canDoToday = !isCompletedAll && rem == Duration.zero;
 
     return Scaffold(
@@ -3235,15 +3250,15 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(isCompletedAll ? '🎉 21-दिन की यात्रा पूर्ण हुई!' : 'दिन $day / 21', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.pink)),
+            Text(isCompletedAll ? '🎉 सभी $total दिन पूर्ण हुए!' : 'दिन $day / $total', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.pink)),
             const SizedBox(height: 12),
-            LinearProgressIndicator(value: (isCompletedAll ? 21 : day) / 21, minHeight: 10, color: Colors.pink, backgroundColor: Colors.pink.shade100),
+            LinearProgressIndicator(value: (isCompletedAll ? total : day) / total, minHeight: 10, color: Colors.pink, backgroundColor: Colors.pink.shade100),
             const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(color: Colors.pink.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.pink)),
               child: Text(
-                isCompletedAll ? 'शानदार सखी! आपने लगातार 21 दिनों तक खुद की देखभाल की है। अब आप नई 21-दिन यात्रा फिर से शुरू कर सकती हैं!' : tasks[day - 1],
+                isCompletedAll ? 'शानदार सखी! आपने लगातार सभी $total दिनों तक खुद की देखभाल की है। अब आप नई यात्रा फिर से शुरू कर सकती हैं!' : tasks[day - 1],
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               ),
@@ -3260,7 +3275,7 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
                   await _save();
                 },
                 icon: const Icon(Icons.refresh),
-                label: const Text('🔄 नई 21-दिन यात्रा शुरू करें (Reset)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                label: const Text('🔄 नई यात्रा शुरू करें (Reset)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               )
             else
               ElevatedButton.icon(
@@ -3282,7 +3297,10 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
       ),
     );
   }
-}class MagicEnvelopePage extends StatefulWidget {
+}
+
+
+class MagicEnvelopePage extends StatefulWidget {
   const MagicEnvelopePage({super.key});
   @override
   State<MagicEnvelopePage> createState() => _MagicEnvelopePageState();
@@ -3292,7 +3310,7 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
   int msgIndex = 0;
   int lastOpenMs = 0;
 
-  final List<String> blessings = [
+  List<String> blessings = [
     '✨ आज आपका आत्मविश्वास ही आपका सबसे बड़ा गहना है—आप जो भी ठान लेंगी, वह ज़रूर पूरा होगा!',
     '🌸 घर की उत्तर-पूर्व दिशा में एक छोटा पौधा या साफ़ जल रखें, मन में शांति और सकारात्मकता बनी रहेगी।',
     '💫 आपकी मुस्कान पूरे परिवार की ताकत है—आज खुद पर गर्व करें और 10 मिनट शांति से बैठें।',
@@ -3315,6 +3333,20 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
       msgIndex = p.getInt('me_idx') ?? 0;
       lastOpenMs = p.getInt('me_last') ?? 0;
     });
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final liveMsgs = list
+            .where((e) => (e['category'] ?? '').toString().toLowerCase() == 'magic_envelope')
+            .map((e) => (e['title'] ?? e['steps'] ?? '').toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+        if (liveMsgs.isNotEmpty && mounted) {
+          setState(() => blessings = liveMsgs);
+        }
+      }
+    } catch (_) {}
   }
 
   Duration _remaining() {
@@ -3322,6 +3354,16 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
     const dayMs = 24 * 60 * 60 * 1000;
     if (diff >= dayMs) return Duration.zero;
     return Duration(milliseconds: dayMs - diff);
+  }
+
+  Future<void> _openEnvelope() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      msgIndex = (msgIndex + 1) % blessings.length;
+      lastOpenMs = DateTime.now().millisecondsSinceEpoch;
+    });
+    await p.setInt('me_idx', msgIndex);
+    await p.setInt('me_last', lastOpenMs);
   }
 
   @override
@@ -3348,28 +3390,33 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
               ),
             ),
             const SizedBox(height: 24),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: isLocked ? Colors.grey : Colors.deepOrange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
-              onPressed: isLocked
-                  ? null
-                  : () async {
-                      final p = await SharedPreferences.getInstance();
-                      setState(() {
-                        msgIndex = (msgIndex + 1) % blessings.length;
-                        lastOpenMs = DateTime.now().millisecondsSinceEpoch;
-                      });
-                      await p.setInt('me_idx', msgIndex);
-                      await p.setInt('me_last', lastOpenMs);
-                    },
-              icon: const Icon(Icons.mail_outline),
-              label: Text(isLocked ? '⏳ अगला लिफ़ाफ़ा ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद खुलेगा' : '✨ जादुई लिफ़ाफ़ा खोलें'),
-            ),
+            if (!isLocked)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: _openEnvelope,
+                icon: const Icon(Icons.mail_outline),
+                label: const Text('✨ आज का जादुई लिफ़ाफ़ा खोलें', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              )
+            else ...[
+              Text('⏳ अगला मुफ़्त लिफ़ाफ़ा ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद खुलेगा', style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                onPressed: () async {
+                  await _openEnvelope();
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎬 रिवॉर्ड अनलॉक! नया जादुई लिफ़ाफ़ा खुल गया ✨')));
+                },
+                icon: const Icon(Icons.play_circle_fill),
+                label: const Text('🎬 वीडियो ऐड देखें और अगला लिफ़ाफ़ा अभी खोलें', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 }
+
 
 class HindiPaheliPage extends StatefulWidget {
   const HindiPaheliPage({super.key});
