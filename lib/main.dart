@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2638,133 +2640,7 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
             child: Row(
               children: [
                 IconButton(
-                  icon: Icon(isListening ? Icons.mic : Icons.mic_none, color: isListening ? Colors.red : Colors.purple, size: 28),
-                  onPressed: _toggleMic,
-                ),
-                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'कुछ भी पूछें (जैसे: शीशा कैसे साफ करें)...', border: OutlineInputBorder()))),
-                const SizedBox(width: 6),
-                IconButton(icon: const Icon(Icons.send, color: Colors.purple, size: 28), onPressed: _askSakhi),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-     class ArtiThaliPage extends StatefulWidget {
-  const ArtiThaliPage({super.key});
-  @override
-  State<ArtiThaliPage> createState() => _ArtiThaliPageState();
-}
-
-class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateMixin {
-  late AnimationController _rotCtrl;
-  late AnimationController _flowerCtrl;
-  final FlutterTts _tts = FlutterTts();
-  bool diyaLit = true;
-  bool showFlowers = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _rotCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();
-    _flowerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 3));
-    _tts.setLanguage('hi-IN');
-    _tts.setSpeechRate(0.45);
-  }
-
-  @override
-  void dispose() {
-    _rotCtrl.dispose();
-    _flowerCtrl.dispose();
-    _tts.stop();
-    super.dispose();
-  }
-
-  Future<void> _ringBell() async {
-    HapticFeedback.heavyImpact();
-    SystemSound.play(SystemSoundType.click);
-    await _tts.stop();
-    await _tts.speak('टन्ननन... टन्ननन... ॐ जय जगदीश हरे');
-  }
-
-  void _showerFlowers() {
-    HapticFeedback.lightImpact();
-    setState(() => showFlowers = true);
-    _flowerCtrl.forward(from: 0).whenComplete(() {
-      if (mounted) setState(() => showFlowers = false);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('🪔 डिजिटल आरती थाली'), backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
-      body: Stack(
-        children: [
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.orange.shade100, Colors.amber.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('॥ श्री गणेशाय नमः ॥', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
-                const SizedBox(height: 24),
-                GestureDetector(
-                  onTap: () => setState(() => diyaLit = !diyaLit),
-                  child: RotationTransition(
-                    turns: _rotCtrl,
-                    child: Container(
-                      width: 220,
-                      height: 220,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [diyaLit ? Colors.amber.shade300 : Colors.grey.shade400, Colors.deepOrange.shade700]),
-                        boxShadow: [BoxShadow(color: diyaLit ? Colors.orange.withOpacity(0.6) : Colors.black26, blurRadius: 25, spreadRadius: 5)],
-                        border: Border.all(color: Colors.amber, width: 5),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(diyaLit ? '🔥' : '💨', style: const TextStyle(fontSize: 42)),
-                          const Text('🪔', style: TextStyle(fontSize: 64)),
-                          const Text('🌺 🍚 🌿', style: TextStyle(fontSize: 22)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(diyaLit ? 'दीपक प्रज्वलित है ✨ (बुझाने के लिए टच करें)' : 'दीपक बुझा हुआ है (जलाने के लिए टच करें)', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
-                const SizedBox(height: 28),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
-                      onPressed: _ringBell,
-                      icon: const Icon(Icons.notifications_active),
-                      label: const Text('🔔 घंटी बजाएं', style: TextStyle(fontSize: 16)),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.pink, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
-                      onPressed: _showerFlowers,
-                      icon: const Icon(Icons.local_florist),
-                      label: const Text('🌸 फूल बरसाएं', style: TextStyle(fontSize: 16)),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: diyaLit ? Colors.grey.shade700 : Colors.deepOrange, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
-                      onPressed: () => setState(() => diyaLit = !diyaLit),
-                      icon: Icon(diyaLit ? Icons.flashlight_off : Icons.local_fire_department),
-                      label: Text(diyaLit ? 'दीपक बुझाएं' : 'दीपक जलाएं', style: const TextStyle(fontSize: 16)),
-                    ),
-                  ],
-                ),
-class ArtiThaliPage extends StatefulWidget {
+          class ArtiThaliPage extends StatefulWidget {
   const ArtiThaliPage({super.key});
   @override
   State<ArtiThaliPage> createState() => _ArtiThaliPageState();
@@ -2775,7 +2651,6 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
   late AnimationController _flowerCtrl;
   late AnimationController _bellCtrl;
   late AnimationController _flameCtrl;
-  final AudioPlayer _bellPlayer = AudioPlayer();
   bool diyaLit = true;
   bool showFlowers = false;
 
@@ -2794,50 +2669,15 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
     _flowerCtrl.dispose();
     _bellCtrl.dispose();
     _flameCtrl.dispose();
-    _bellPlayer.dispose();
     super.dispose();
-  }
-
-  Uint8List _buildTempleBellWav() {
-    const sampleRate = 22050;
-    const durationSec = 2.2;
-    final numSamples = (sampleRate * durationSec).toInt();
-    final dataSize = numSamples * 2;
-    final bytes = ByteData(44 + dataSize);
-    bytes.setUint32(0, 0x52494646, Endian.big);
-    bytes.setUint32(4, 36 + dataSize, Endian.little);
-    bytes.setUint32(8, 0x57415645, Endian.big);
-    bytes.setUint32(12, 0x666d7420, Endian.big);
-    bytes.setUint32(16, 16, Endian.little);
-    bytes.setUint16(20, 1, Endian.little);
-    bytes.setUint16(22, 1, Endian.little);
-    bytes.setUint32(24, sampleRate, Endian.little);
-    bytes.setUint32(28, sampleRate * 2, Endian.little);
-    bytes.setUint16(32, 2, Endian.little);
-    bytes.setUint16(34, 16, Endian.little);
-    bytes.setUint32(36, 0x64617461, Endian.big);
-    bytes.setUint32(40, dataSize, Endian.little);
-    for (int i = 0; i < numSamples; i++) {
-      final t = i / sampleRate;
-      final env = math.exp(-2.1 * t);
-      final s = env *
-          (0.55 * math.sin(2 * math.pi * 880 * t) +
-              0.30 * math.sin(2 * math.pi * 1760 * t) +
-              0.15 * math.sin(2 * math.pi * 2640 * t));
-      bytes.setInt16(44 + i * 2, (s.clamp(-1.0, 1.0) * 32767).toInt(), Endian.little);
-    }
-    return bytes.buffer.asUint8List();
   }
 
   Future<void> _ringBell() async {
     HapticFeedback.heavyImpact();
     _bellCtrl.forward(from: 0);
-    try {
-      await _bellPlayer.stop();
-      await _bellPlayer.play(BytesSource(_buildTempleBellWav()));
-    } catch (_) {
-      SystemSound.play(SystemSoundType.click);
-    }
+    SystemSound.play(SystemSoundType.alert);
+    await Future.delayed(const Duration(milliseconds: 220));
+    SystemSound.play(SystemSoundType.click);
   }
 
   void _showerFlowers() {
@@ -2961,7 +2801,7 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
     );
   }
 }
-
+                  
       class JapMalaPage extends StatefulWidget {
   const JapMalaPage({super.key});
   @override
