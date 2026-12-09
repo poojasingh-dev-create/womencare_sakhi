@@ -36,6 +36,8 @@ final String kPlayStoreUrl = Uri.https(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   tz.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+  
   const AndroidInitializationSettings initAndroid = AndroidInitializationSettings('@mipmap/ic_launcher');
   await flutterLocalNotificationsPlugin.initialize(
     const InitializationSettings(android: initAndroid),
@@ -1667,9 +1669,66 @@ class _SecretDiaryPageState extends State<SecretDiaryPage> {
                           if (!f.existsSync()) return const SizedBox();
                           return Padding(
                             padding: const EdgeInsets.only(right: 6, top: 6),
-                            child: GestureDetector(
-                              onTap: () => showDialog(context: context, builder: (_) => Dialog(child: Image.file(f))),
-                              child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(f, width: 80, height: 80, fit: BoxFit.cover)),
+                            child: GestureDetector(onTap: () => showDialog(
+  context: context,
+  builder: (ctx) => Dialog(
+    insetPadding: const EdgeInsets.all(16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Image.file(f, fit: BoxFit.contain)),
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                icon: const Icon(Icons.download, size: 18),
+                label: const Text('फ़ोन में सेव'),
+                onPressed: () async {
+                  try {
+                    final dir = Directory('/storage/emulated/0/Download');
+                    if (!await dir.exists()) await dir.create(recursive: true);
+                    final dest = '${dir.path}/SheCare_${DateTime.now().millisecondsSinceEpoch}.jpg';
+                    await f.copy(dest);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('✅ फ़ोटो फ़ोन के Download फ़ोल्डर में सेव हो गई!')));
+                  } catch (e) {
+                    await Share.shareXFiles([XFile(f.path)], text: 'SheCare Sakhi Photo');
+                  }
+                },
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                icon: const Icon(Icons.share, size: 18),
+                label: const Text('शेयर करें'),
+                onPressed: () async {
+                  await Share.shareXFiles([XFile(f.path)], text: 'SheCare Sakhi Memory');
+                },
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.delete, color: Colors.red, size: 18),
+                label: const Text('हटाएं', style: TextStyle(color: Colors.red)),
+                onPressed: () async {
+                  setState(() => photoPaths.removeAt(idx));
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setStringList('diary_photos', photoPaths);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+),
+child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.file(f, width: 75, height: 75, fit: BoxFit.cover)),
+
                             ),
                           );
                         },
