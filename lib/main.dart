@@ -571,6 +571,8 @@ _loadLiveQuotes();
                   _homeZoneCard('💌 जादुई लिफ़ाफ़ा', 'आज का शुभ संदेश', const Color(0xFFD84315), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MagicEnvelopePage()))),
                   _homeZoneCard('🧠 हिंदी पहेली', 'बूझो तो जानें + इनाम', const Color(0xFF1565C0), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HindiPaheliPage()))),
                   _homeZoneCard('🍳 रेसिपी फाइंडर', 'सब्ज़ी से पूरी विधि देखें', const Color(0xFF00695C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FridgeRecipePage()))),
+                                    _homeZoneCard('🎨 मेहंदी व मांडला', 'हथेली मेहंदी व जादुई आर्ट', const Color(0xFF8E24AA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MehndiMandalaPage()))),
+                  
                 ],
               ),
             ],
