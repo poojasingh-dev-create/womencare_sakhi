@@ -2923,29 +2923,42 @@ class _JapMalaPageState extends State<JapMalaPage> {
     );
   }
 }
-      class VirtualGardenPage extends StatefulWidget {
+       OutlinedButton.icon(
+       class VirtualGardenPage extends StatefulWidget {
   const VirtualGardenPage({super.key});
   @override
   State<VirtualGardenPage> createState() => _VirtualGardenPageState();
 }
 
-class _VirtualGardenPageState extends State<VirtualGardenPage> {
+class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProviderStateMixin {
   int plantIndex = 0;
   int stage = 0;
   int bonusDrops = 0;
   int lastWaterMs = 0;
+  bool isWatering = false;
+  late AnimationController _swayCtrl;
+  late AnimationController _dropCtrl;
 
   final List<Map<String, String>> plants = [
-    {'name': '🌹 शाही गुलाब', 'seed': '🪴 मिट्टी में गुलाब का बीज', 'sprout': '🌱 नन्हा गुलाब अंकुर', 'plant': '🌿 हरी पत्तियों वाला पौधा', 'flower': '🌷 खिलती गुलाब की कली', 'fruit': '🌹 महकता पूरा गुलाब तैयार!'},
-    {'name': '🥭 मीठा आम', 'seed': '🪴 गमले में आम की गुठली (बीज)', 'sprout': '🌱 आम का नन्हा अंकुर', 'plant': '🌿 हरा-भरा आम का पौधा', 'flower': '🌼 आम के बौर (फूल)', 'fruit': '🥭 रसीले मीठे पके आम लग गए!'},
-    {'name': '🍓 मीठी स्ट्रॉबेरी', 'seed': '🪴 गमले में स्ट्रॉबेरी बीज', 'sprout': '🌱 स्ट्रॉबेरी का अंकुर', 'plant': '🌿 फैलती हरी बेल', 'flower': '🌸 सफेद सुंदर फूल', 'fruit': '🍓 लाल रसीली स्ट्रॉबेरी तैयार!'},
-    {'name': '🍎 कश्मीरी सेब', 'seed': '🪴 गमले में सेब का बीज', 'sprout': '🌱 नन्हा सेब अंकुर', 'plant': '🌿 सेब का हरा पौधा', 'flower': '🌸 गुलाबी सेब के फूल', 'fruit': '🍎 लाल मीठे सेब पक गए!'},
+    {'name': '🌹 शाही गुलाब का बाग', 'flower': '🌷', 'fruit': '🌹', 'seed': '🪴 गमले में गुलाब का बीज बोया गया', 'sprout': '🌱 मिट्टी से नन्हा अंकुर फूट पड़ा!', 'plant': '🌿 घना हरा गुलाब का पौधा बढ़ रहा है', 'bloom': '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!', 'harvest': '🌹 वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'},
+    {'name': '🥭 मीठे आम का पेड़', 'flower': '🌼', 'fruit': '🥭', 'seed': '🪴 मिट्टी में आम की गुठली बोई गई', 'sprout': '🌱 नन्हा आम का अंकुर निकल आया!', 'plant': '🌳 हरा-भरा आम का पेड़ लहलहा रहा है', 'bloom': '🌼 पूरे पेड़ की डालियों पर आम के बौर (फूल) आ गए!', 'harvest': '🥭 वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'},
+    {'name': '🍎 कश्मीरी सेब का पेड़', 'flower': '🌸', 'fruit': '🍎', 'seed': '🪴 मिट्टी में सेब का बीज लगाया गया', 'sprout': '🌱 नन्हा सेब का अंकुर उग आया!', 'plant': '🌳 घना हरा सेब का पेड़ बढ़ रहा है', 'bloom': '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!', 'harvest': '🍎 वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'},
+    {'name': '🍊 रसीले संतरे का पेड़', 'flower': '🌼', 'fruit': '🍊', 'seed': '🪴 गमले में संतरे का बीज बोया गया', 'sprout': '🌱 नन्हा संतरे का अंकुर निकल आया!', 'plant': '🌳 हरा-भरा संतरे का पेड़ लहलहा रहा है', 'bloom': '🌼 पूरे पेड़ की शाखाओं पर सफेद-पीले फूल खिले!', 'harvest': '🍊 वाह! पूरा पेड़ रसीले नारंगी संतरों से भर गया!'},
   ];
 
   @override
   void initState() {
     super.initState();
+    _swayCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
+    _dropCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _load();
+  }
+
+  @override
+  void dispose() {
+    _swayCtrl.dispose();
+    _dropCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -2980,14 +2993,20 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
       setState(() {
         bonusDrops--;
         stage++;
+        isWatering = true;
       });
     } else {
       if (_remainingTime() > Duration.zero) return;
       setState(() {
         lastWaterMs = DateTime.now().millisecondsSinceEpoch;
         stage++;
+        isWatering = true;
       });
     }
+    HapticFeedback.mediumImpact();
+    _dropCtrl.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() => isWatering = false);
+    });
     await _save();
   }
 
@@ -2998,43 +3017,109 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
     });
     await _save();
   }
+    Widget _buildAnimatedTree(Map<String, String> cur) {
+    final fEmoji = stage == 3 ? cur['flower']! : cur['fruit']!;
+    return AnimatedBuilder(
+      animation: _swayCtrl,
+      builder: (_, __) {
+        final angle = (_swayCtrl.value - 0.5) * 0.07;
+        return Transform.rotate(
+          alignment: Alignment.bottomCenter,
+          angle: angle,
+          child: SizedBox(
+            height: 210,
+            width: 240,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                if (stage == 0) ...[
+                  const Positioned(bottom: 10, child: Text('🪴', style: TextStyle(fontSize: 82))),
+                  const Positioned(bottom: 72, child: Text('🌰', style: TextStyle(fontSize: 28))),
+                ] else if (stage == 1) ...[
+                  const Positioned(bottom: 8, child: Text('🪴', style: TextStyle(fontSize: 84))),
+                  const Positioned(bottom: 72, child: Text('🌱', style: TextStyle(fontSize: 58))),
+                ] else ...[
+                  const Positioned(bottom: 4, child: Text('🪴', style: TextStyle(fontSize: 76))),
+                  Positioned(
+                    bottom: 52,
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 500),
+                      scale: stage == 2 ? 0.85 : 1.05,
+                      child: const Text('🌳', style: TextStyle(fontSize: 135)),
+                    ),
+                  ),
+                  if (stage >= 3) ...[
+                    Positioned(top: 28, left: 75, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
+                    Positioned(top: 24, right: 75, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
+                    Positioned(top: 54, left: 54, child: Text(fEmoji, style: const TextStyle(fontSize: 28))),
+                    Positioned(top: 50, child: Text(fEmoji, style: const TextStyle(fontSize: 30))),
+                    Positioned(top: 54, right: 54, child: Text(fEmoji, style: const TextStyle(fontSize: 28))),
+                    Positioned(top: 84, left: 66, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
+                    Positioned(top: 84, right: 66, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
+                  ],
+                ],
+                if (isWatering)
+                  AnimatedBuilder(
+                    animation: _dropCtrl,
+                    builder: (_, __) => Positioned(
+                      top: _dropCtrl.value * 110,
+                      child: const Row(
+                        children: [
+                          Text('💧', style: TextStyle(fontSize: 26)),
+                          SizedBox(width: 14),
+                          Text('💧', style: TextStyle(fontSize: 30)),
+                          SizedBox(width: 14),
+                          Text('💧', style: TextStyle(fontSize: 26)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final cur = plants[plantIndex];
-    final stageTexts = [cur['seed']!, cur['sprout']!, cur['plant']!, cur['flower']!, cur['fruit']!];
-    final stageEmojis = ['🪴', '🌱', '🌿', '🌸', cur['name']!.split(' ').first];
+    final stageTexts = [cur['seed']!, cur['sprout']!, cur['plant']!, cur['bloom']!, cur['harvest']!];
     final rem = _remainingTime();
     final canDailyWater = rem == Duration.zero && stage < 4;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('🌸 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-      body: Padding(
+      appBar: AppBar(title: const Text('🌳 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text('पौधा ${plantIndex + 1}/${plants.length}: ${cur['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
             const SizedBox(height: 6),
             Text('बोनस पानी की बूंदें: $bonusDrops 💧', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.blue)),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.green, width: 2)),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [Colors.lightBlue.shade50, Colors.green.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.green, width: 2),
+              ),
               child: Column(
                 children: [
-                  Text(stageEmojis[stage], style: const TextStyle(fontSize: 80)),
-                  const SizedBox(height: 12),
-                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  _buildAnimatedTree(cur),
+                  const SizedBox(height: 10),
+                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
                   const SizedBox(height: 6),
-                  Text('चरण ${stage + 1} / 5', style: const TextStyle(color: Colors.black54)),
+                  Text('विकास चरण: ${stage + 1} / 5', style: const TextStyle(color: Colors.black54)),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             if (stage >= 4)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
@@ -3074,6 +3159,8 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
       ),
     );
   }
+}
+         
 }class GlowJourneyPage extends StatefulWidget {
   const GlowJourneyPage({super.key});
   @override
