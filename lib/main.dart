@@ -3417,7 +3417,6 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
   }
 }
 
-
 class HindiPaheliPage extends StatefulWidget {
   const HindiPaheliPage({super.key});
   @override
@@ -3426,9 +3425,10 @@ class HindiPaheliPage extends StatefulWidget {
 
 class _HindiPaheliPageState extends State<HindiPaheliPage> {
   int idx = 0;
+  int unlockedLimit = 3;
   bool showAns = false;
 
-  final List<Map<String, String>> paheliyan = [
+  List<Map<String, String>> paheliyan = [
     {'q': 'ऐसी कौन-सी चीज़ है जो जितनी ज़्यादा बढ़ती है, उतनी ही कम होती जाती है?', 'a': 'उम्र (Age)! 🎂'},
     {'q': 'वह क्या है जो पूरे कमरे में भर जाता है पर जगह बिल्कुल नहीं घेरता?', 'a': 'रोशनी (प्रकाश)! 💡'},
     {'q': 'कटोरे पर कटोरा, बेटा बाप से भी गोरा—बताओ क्या?', 'a': 'नारियल! 🥥'},
@@ -3437,11 +3437,38 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
     {'q': 'हरी थी मन भरी थी, लाख मोती जड़ी थी—बताओ क्या?', 'a': 'भुट्टा (मक्का)! 🌽'},
     {'q': 'वह क्या है जो आपके पास है, पर उसका इस्तेमाल आपसे ज़्यादा दूसरे करते हैं?', 'a': 'आपका नाम! 😊'},
     {'q': 'ऐसा कौन-सा फल है जिसके पेट में दांत होते हैं?', 'a': 'अनार! 🍎'},
+    {'q': 'ऐसी कौन-सी चीज़ है जो पानी पीते ही मर जाती है?', 'a': 'प्यास! 💧'},
+    {'q': 'चार ड्राइवर, एक सवारी—उसके पीछे दुनिया सारी, बताओ क्या?', 'a': 'डोली / पालकी! 🏮'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLivePaheliyan();
+  }
+
+  Future<void> _loadLivePaheliyan() async {
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final live = list
+            .where((e) => (e['category'] ?? '').toString().toLowerCase() == 'paheli')
+            .map((e) => {'q': (e['title'] ?? '').toString(), 'a': (e['steps'] ?? e['ans'] ?? '').toString()})
+            .where((m) => m['q']!.isNotEmpty && m['a']!.isNotEmpty)
+            .toList();
+        if (live.isNotEmpty && mounted) {
+          setState(() => paheliyan = live);
+        }
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final cur = paheliyan[idx % paheliyan.length];
+    final isLocked = idx >= unlockedLimit;
+
     return Scaffold(
       appBar: AppBar(title: const Text('🧠 मज़ेदार हिंदी पहेली'), backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white),
       body: Padding(
@@ -3449,50 +3476,76 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('पहेली #${idx + 1}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
+            Text('पहेली #${idx + 1} / ${paheliyan.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.blue)),
-              child: Text(cur['q']!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            ),
-            const SizedBox(height: 20),
-            if (showAns)
+            if (isLocked) ...[
               Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.green)),
-                child: Text('सही उत्तर: ${cur['a']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.orange, width: 2)),
+                child: const Column(
+                  children: [
+                    Text('🔒', style: TextStyle(fontSize: 50)),
+                    SizedBox(height: 10),
+                    Text('आपने 3 पहेलियां हल कर ली हैं! अगली 3 नई मज़ेदार पहेलियां खोलने के लिए नीचे रिवॉर्ड वीडियो देखें ✨', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  ],
+                ),
               ),
-            const SizedBox(height: 24),
-            if (!showAns)
+              const SizedBox(height: 22),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
-                onPressed: () async {
-                  final p = await SharedPreferences.getInstance();
-                  final b = (p.getInt('vg_bonus') ?? 0) + 1;
-                  await p.setInt('vg_bonus', b);
-                  setState(() => showAns = true);
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎁 इनाम: आपके बगीचे के लिए +1 बोनस बूंद मिली!')));
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 52)),
+                onPressed: () {
+                  setState(() => unlockedLimit += 3);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎉 बधाई हो! अगली 3 नई पहेलियां अनलॉक हो गईं!')));
                 },
-                icon: const Icon(Icons.visibility),
-                label: const Text('👀 उत्तर देखें (+1 बोनस बूंद 💧)', style: TextStyle(fontSize: 16)),
-              )
-            else
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
-                onPressed: () => setState(() {
-                  idx++;
-                  showAns = false;
-                }),
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('➡️ अगली पहेली', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                icon: const Icon(Icons.play_circle_fill),
+                label: const Text('🎬 वीडियो ऐड देखें और 3 नई पहेलियां खोलें', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.blue)),
+                child: Text(cur['q']!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 20),
+              if (showAns)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.green)),
+                  child: Text('सही उत्तर: ${cur['a']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green)),
+                ),
+              const SizedBox(height: 24),
+              if (!showAns)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                  onPressed: () async {
+                    final p = await SharedPreferences.getInstance();
+                    final b = (p.getInt('vg_bonus') ?? 0) + 1;
+                    await p.setInt('vg_bonus', b);
+                    setState(() => showAns = true);
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('🎁 इनाम: आपके बगीचे के लिए +1 बोनस बूंद मिली!')));
+                  },
+                  icon: const Icon(Icons.visibility),
+                  label: const Text('👀 उत्तर देखें (+1 बोनस बूंद 💧)', style: TextStyle(fontSize: 16)),
+                )
+              else
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+                  onPressed: () => setState(() {
+                    idx++;
+                    showAns = false;
+                  }),
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('➡️ अगली पहेली', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+            ],
           ],
         ),
       ),
     );
   }
 }
+
+
       class FridgeRecipePage extends StatefulWidget {
   const FridgeRecipePage({super.key});
   @override
