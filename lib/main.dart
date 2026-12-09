@@ -2154,6 +2154,8 @@ class GroceryPage extends StatefulWidget {
 
 class _GroceryPageState extends State<GroceryPage> {
   final TextEditingController _itemCtrl = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool isListening = false;
   List<Map<String, dynamic>> items = [];
 
   @override
@@ -2173,7 +2175,7 @@ class _GroceryPageState extends State<GroceryPage> {
       setState(() {
         items = [
           {'name': '🥛 दूध और दही', 'done': false},
-          {'name': '🥬 हरी सब्ज़ियां और फल', 'done': false},
+          {'name': '🥦 हरी सब्ज़ियां और फल', 'done': false},
         ];
       });
       await _saveGrocery();
@@ -2183,6 +2185,52 @@ class _GroceryPageState extends State<GroceryPage> {
   Future<void> _saveGrocery() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('saved_grocery_list_v2', jsonEncode(items));
+  }
+
+  Future<void> _addSpokenItems(String spoken) async {
+    final parts = spoken
+        .replaceAll(' और ', ',')
+        .replaceAll(' तथा ', ',')
+        .replaceAll(' and ', ',')
+        .split(RegExp(r'[,।\n]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return;
+    setState(() {
+      for (final p in parts.reversed) {
+        items.insert(0, {'name': '🛒 $p', 'done': false});
+      }
+      _itemCtrl.clear();
+    });
+    await _saveGrocery();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.green, content: Text('✅ ${parts.length} चीज़ें लिस्ट में जुड़ गईं!')));
+    }
+  }
+
+  Future<void> _toggleMic() async {
+    if (!isListening) {
+      final ok = await _speech.initialize(onError: (_) => setState(() => isListening = false));
+      if (ok) {
+        setState(() => isListening = true);
+        _speech.listen(
+          localeId: 'hi_IN',
+          onResult: (r) {
+            setState(() => _itemCtrl.text = r.recognizedWords);
+            if (r.finalResult) {
+              setState(() => isListening = false);
+              _addSpokenItems(r.recognizedWords);
+            }
+          },
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फ़ोन सेटिंग से Microphone अनुमति चालू करें।')));
+      }
+    } else {
+      await _speech.stop();
+      setState(() => isListening = false);
+    }
   }
 
   @override
@@ -2210,23 +2258,28 @@ class _GroceryPageState extends State<GroceryPage> {
           children: [
             Row(
               children: [
+                IconButton(
+                  style: IconButton.styleFrom(backgroundColor: isListening ? Colors.red : Colors.amber.shade100),
+                  icon: Icon(isListening ? Icons.mic : Icons.mic_none, color: isListening ? Colors.white : Colors.amber.shade900),
+                  onPressed: _toggleMic,
+                ),
+                const SizedBox(width: 6),
                 Expanded(
                   child: TextField(
                     controller: _itemCtrl,
-                    decoration: const InputDecoration(labelText: 'राशन / सामान का नाम लिखें...', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: isListening ? 'बोलें (जैसे: आलू, प्याज, दूध)...' : 'राशन लिखें या माइक से बोलें...',
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade900, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16)),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade900, foregroundColor: Colors.white),
                   onPressed: () async {
                     final text = _itemCtrl.text.trim();
                     if (text.isEmpty) return;
-                    setState(() {
-                      items.insert(0, {'name': text, 'done': false});
-                      _itemCtrl.clear();
-                    });
-                    await _saveGrocery();
+                    await _addSpokenItems(text);
                   },
                   child: const Text('जोड़ें'),
                 ),
@@ -2235,7 +2288,7 @@ class _GroceryPageState extends State<GroceryPage> {
             const SizedBox(height: 12),
             Expanded(
               child: items.isEmpty
-                  ? const Center(child: Text('आपकी राशन लिस्ट खाली है। ऊपर से सामान जोड़ें! 🛒'))
+                  ? const Center(child: Text('आपकी राशन लिस्ट खाली है। बोलकर या लिखकर सामान जोड़ें! 🛒'))
                   : ListView.builder(
                       itemCount: items.length,
                       itemBuilder: (c, i) => Card(
@@ -2269,6 +2322,7 @@ class _GroceryPageState extends State<GroceryPage> {
     );
   }
 }
+
 
 class RatePage extends StatefulWidget {
   const RatePage({super.key});
