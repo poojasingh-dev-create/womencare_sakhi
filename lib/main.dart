@@ -2477,10 +2477,111 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
     });
     String reply = _offlineBrain(text);
     try {
-      final prompt = Uri.encodeComponent('Answer in warm, helpful Hindi in 4 short bullet points for an Indian woman: $text');
-      final res = await http.get(Uri.parse('https://pollinations.ai')).timeout(const Duration(seconds: 6));
+class SakhiAIPage extends StatefulWidget {
+  const SakhiAIPage({super.key});
+  @override
+  State<SakhiAIPage> createState() => _SakhiAIPageState();
+}
+
+class _SakhiAIPageState extends State<SakhiAIPage> {
+  final TextEditingController _qCtrl = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  bool isListening = false;
+  bool isLoading = false;
+  bool voiceOn = true;
+  final List<Map<String, String>> messages = [
+    {'sender': 'ai', 'text': 'नमस्ते सखी! 🌸 मैं आपकी सखी AI हूँ। मुझसे घर की सफ़ाई, शीशा चमकाने, स्वादिष्ट रेसिपी, सेहत, वज़न, त्वचा निखार, पीरियड्स या बचत के बारे में कुछ भी पूछें!'}
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.46);
+  }
+
+  Future<void> _toggleMic() async {
+    if (!isListening) {
+      bool ok = await _speech.initialize(onError: (_) => setState(() => isListening = false));
+      if (ok) {
+        setState(() => isListening = true);
+        _speech.listen(
+          localeId: 'hi_IN',
+          onResult: (r) {
+            setState(() => _qCtrl.text = r.recognizedWords);
+            if (r.finalResult) {
+              setState(() => isListening = false);
+              _askSakhi();
+            }
+          },
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('कृपया फ़ोन सेटिंग से Microphone अनुमति चालू करें।')));
+      }
+    } else {
+      await _speech.stop();
+      setState(() => isListening = false);
+    }
+  }
+
+  String _smartLocalAnswer(String q) {
+    final s = q.toLowerCase();
+    if (s.contains('shisha') || s.contains('sheesha') || s.contains('mirror') || s.contains('kaanch') || s.contains('शीशा') || s.contains('शीशे') || s.contains('कांच') || s.contains('safai') || s.contains('सफाई') || s.contains('साफ')) {
+      return '✨ शीशा (Mirror) और कांच चमकाने के अचूक घरेलू तरीके:\n1. एक स्प्रे बोतल में बराबर मात्रा में सफेद सिरका (Vinegar) और पानी मिलाकर शीशे पर स्प्रे करें और पुराने अखबार (Newspaper) से पोंछ दें—शीशा बिल्कुल नया जैसा चमक उठेगा!\n2. पानी में थोड़ा नींबू का रस या बेकिंग सोडा मिलाकर मुलायम सूती कपड़े से साफ़ करें।\n3. जिद्दी दाग हटाने के लिए आलू के टुकड़े को शीशे पर रगड़ें और फिर सूखे कपड़े से पोंछ लें।';
+    }
+    if (s.contains('paneer') || s.contains('पनीर')) {
+      return '🧀 झटपट पनीर की स्वादिष्ट रेसिपी (पनीर भुर्जी / मटर पनीर):\n• सामग्री: 200g पनीर, 2 बारीक कटे प्याज, 2 टमाटर, अदरक-लहसुन पेस्ट, 1/2 चम्मच हल्दी, 1 चम्मच धनिया पाउडर, गरम मसाला, जीरा, तेल व हरा धनिया।\n• विधि:\n1. कड़ाही में 2 चम्मच तेल गर्म करके जीरा और प्याज सुनहरा भूनें।\n2. अदरक-लहसुन, टमाटर और सारे मसाले डालकर तेल छोड़ने तक भूनें।\n3. अब पनीर (कद्दूकस या टुकड़े) और थोड़ा नमक डालकर 4-5 मिनट धीमी आंच पर पकाएं। ऊपर से हरा धनिया डालकर रोटी या पराठे के साथ परोसें!';
+    }
+    if (s.contains('khana') || s.contains('recipe') || s.contains('nashta') || s.contains('sabji') || s.contains('रेसिपी') || s.contains('नाश्ता') || s.contains('खाना') || s.contains('बनाने')) {
+      return '🍲 स्वादिष्ट भोजन बनाने की टिप्स:\nआप हमारे होमपेज पर "🍳 रेसिपी फाइंडर" में अपने घर/फ्रिज में रखी किसी भी सब्ज़ी या सामग्री का नाम लिखकर सर्च करें—वहाँ आपको पूरी सामग्री और स्टेप-बाय-स्टेप विधि तुरंत मिल जाएगी!';
+    }
+    if (s.contains('bajan') || s.contains('wajan') || s.contains('vajan') || s.contains('weight') || s.contains('motapa') || s.contains('वजन') || s.contains('मोटापा')) {
+      return '🏃‍♀️ वज़न कम करने के सटीक उपाय:\n1. सुबह खाली पेट गुनगुने पानी में आधा नींबू और 1 चम्मच शहद लें।\n2. मैदा, चीनी और तली हुई चीज़ें कम करें।\n3. रोज़ 30 मिनट तेज़ पैदल चलें या सूर्य नमस्कार करें।\n4. रात का खाना सोने से 2 घंटे पहले हल्का लें।';
+    }
+    if (s.contains('sir dard') || s.contains('dard') || s.contains('headache') || s.contains('सिर') || s.contains('दर्द')) {
+      return '💆‍♀️ सिर दर्द से तुरंत राहत:\n1. एक गिलास पानी पीकर 15 मिनट शांत कमरे में आराम करें।\n2. अदरक या तुलसी की गर्म चाय पिएं।\n3. माथे और कनपटी पर हल्के हाथों से नारियल या पिपरमिंट तेल की मालिश करें।';
+    }
+    if (s.contains('period') || s.contains('mahavari') || s.contains('mc') || s.contains('पीरियड') || s.contains('माहवारी')) {
+      return '🩸 पीरियड्स दर्द और स्वास्थ्य सलाह:\n1. पेट के निचले हिस्से पर गर्म पानी की थैली से सिकाई करें।\n2. अजवाइन और गुड़ का गुनगुना काढ़ा पिएं।\n3. हरी सब्ज़ियां, खजूर और अनार खाएं ताकि आयरन की कमी न हो।';
+    }
+    if (s.contains('nikhar') || s.contains('chehra') || s.contains('skin') || s.contains('glow') || s.contains('चेहरा') || s.contains('निखार') || s.contains('त्वचा')) {
+      return '✨ प्राकृतिक निखार के घरेलू नुस्खे:\n1. 1 चम्मच बेसन, चुटकी भर हल्दी और कच्चा दूध मिलाकर 15 मिनट लगाएं।\n2. रात को सोने से पहले गुलाब जल से चेहरा साफ़ करें।\n3. दिन भर में कम से कम 8 गिलास पानी पिएं।';
+    }
+    if (s.contains('baal') || s.contains('hair') || s.contains('jhad') || s.contains('बाल')) {
+      return '💇‍♀️ घने और मज़बूत बालों के लिए:\n1. सप्ताह में 2 बार गुनगुने नारियल या आंवला तेल से जड़ों की मालिश करें।\n2. दही और मेथी दाने का पेस्ट 30 मिनट लगाएं।\n3. प्रोटीन युक्त आहार जैसे दाल, अंकुरित अनाज और आंवला खाएं।';
+    }
+    if (s.contains('bachat') || s.contains('paisa') || s.contains('budget') || s.contains('kamai') || s.contains('बचत') || s.contains('पैसे')) {
+      return '💰 स्मार्ट बचत और कमाई टिप्स:\n1. महीने की शुरुआत में ही 20% राशि अलग बचत खाते में रख दें।\n2. घर बैठे टिफिन, सिलाई, मेहंदी या YouTube/Instagram रील्स से अतिरिक्त आय शुरू करें।';
+    }
+    return '🌸 सखी सलाह ("$q" के लिए):\n1. इस कार्य को चरणबद्ध तरीके से करें और स्वच्छ व प्राकृतिक चीज़ों का उपयोग करें।\n2. यदि आप किसी विशेष रेसिपी, घर की सफ़ाई, या सेहत से जुड़ा प्रश्न पूछना चाहती हैं तो थोड़ा और स्पष्ट लिखें—मैं तुरंत पूरी विधि बताऊंगी!';
+  }
+
+  Future<void> _askSakhi() async {
+    final text = _qCtrl.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      messages.add({'sender': 'user', 'text': text});
+      _qCtrl.clear();
+      isLoading = true;
+    });
+    String reply = _smartLocalAnswer(text);
+    try {
+      final res = await http
+          .post(
+            Uri.parse('https://pollinations.ai'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'messages': [
+                {'role': 'system', 'content': 'You are Sakhi AI, a helpful Indian women assistant. Always answer the exact question asked in clear, practical Hindi with step-by-step points.'},
+                {'role': 'user', 'content': text}
+              ],
+              'model': 'openai'
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       final body = res.body.trim();
-      if (res.statusCode == 200 && body.length > 10 && !body.toLowerCase().contains('<!doctype') && !body.toLowerCase().contains('<html')) {
+      if (res.statusCode == 200 && body.length > 15 && !body.toLowerCase().contains('<!doctype') && !body.toLowerCase().contains('<html') && !body.startsWith('{')) {
         reply = body;
       }
     } catch (_) {}
@@ -2519,18 +2620,18 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 5),
                     padding: const EdgeInsets.all(12),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
                     decoration: BoxDecoration(
                       color: isUser ? Colors.purple : Colors.purple.shade50,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(messages[i]['text']!, style: TextStyle(color: isUser ? Colors.white : Colors.black87, fontSize: 15)),
+                    child: Text(messages[i]['text']!, style: TextStyle(color: isUser ? Colors.white : Colors.black87, fontSize: 15, height: 1.4)),
                   ),
                 );
               },
             ),
           ),
-          if (isLoading) const Padding(padding: EdgeInsets.all(6), child: Text('सखी सोच रही है... ✨', style: TextStyle(color: Colors.purple))),
+          if (isLoading) const Padding(padding: EdgeInsets.all(6), child: Text('सखी सटीक उत्तर तैयार कर रही है... ✨', style: TextStyle(color: Colors.purple))),
           Container(
             padding: const EdgeInsets.all(8),
             color: Colors.white,
@@ -2540,7 +2641,7 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
                   icon: Icon(isListening ? Icons.mic : Icons.mic_none, color: isListening ? Colors.red : Colors.purple, size: 28),
                   onPressed: _toggleMic,
                 ),
-                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'बोलें या लिखें (जैसे: वजन कैसे कम करें)...', border: OutlineInputBorder()))),
+                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'कुछ भी पूछें (जैसे: शीशा कैसे साफ करें)...', border: OutlineInputBorder()))),
                 const SizedBox(width: 6),
                 IconButton(icon: const Icon(Icons.send, color: Colors.purple, size: 28), onPressed: _askSakhi),
               ],
@@ -2551,6 +2652,7 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
     );
   }
 }
+
      class ArtiThaliPage extends StatefulWidget {
   const ArtiThaliPage({super.key});
   @override
