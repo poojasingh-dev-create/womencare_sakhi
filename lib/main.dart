@@ -2382,6 +2382,13 @@ class _RatePageState extends State<RatePage> {
               onPressed: _submitReview,
               icon: const Icon(Icons.send),
               label: const Text('रिव्यू भेजें (Send Review)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
             
 
 class SakhiAIPage extends StatefulWidget {
@@ -2545,6 +2552,21 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
             child: Row(
               children: [
                 IconButton(
+                                    icon: Icon(isListening ? Icons.mic : Icons.mic_none, color: isListening ? Colors.red : Colors.purple, size: 28),
+                  onPressed: _toggleMic,
+                ),
+                Expanded(child: TextField(controller: _qCtrl, decoration: const InputDecoration(hintText: 'कुछ भी पूछें (जैसे: शीशा कैसे साफ करें)...', border: OutlineInputBorder()))),
+                const SizedBox(width: 6),
+                IconButton(icon: const Icon(Icons.send, color: Colors.purple, size: 28), onPressed: _askSakhi),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
           class ArtiThaliPage extends StatefulWidget {
   const ArtiThaliPage({super.key});
   @override
@@ -2828,7 +2850,7 @@ class _JapMalaPageState extends State<JapMalaPage> {
     );
   }
 }
-       OutlinedButton.icon(
+       
        class VirtualGardenPage extends StatefulWidget {
   const VirtualGardenPage({super.key});
   @override
