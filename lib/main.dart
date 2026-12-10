@@ -3634,5 +3634,331 @@ class _FridgeRecipePageState extends State<FridgeRecipePage> {
   }
 }
       
-      
+class MehndiMandalaPage extends StatefulWidget {
+  const MehndiMandalaPage({super.key});
+  @override
+  State<MehndiMandalaPage> createState() => _MehndiMandalaPageState();
+}
+
+class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
+  final GlobalKey _canvasKey = GlobalKey();
+  final List<List<Offset>> strokes = [];
+  final List<Color> strokeColors = [];
+  final List<double> strokeWidths = [];
+  final List<Map<String, dynamic>> stamps = [];
+  bool isMandalaMode = false;
+  Color currentColor = const Color(0xFF4E260E);
+  double brushSize = 4.0;
+  String selectedStamp = '🌸';
+
+  final List<Color> palette = [
+    const Color(0xFF4E260E),
+    const Color(0xFF1B5E20),
+    const Color(0xFF880E4F),
+    const Color(0xFFE65100),
+    const Color(0xFF1565C0),
+    const Color(0xFF6A1B9A),
+  ];
+
+  Future<void> _saveOrShareArt({bool shareNow = false}) async {
+    try {
+      final boundary = _canvasKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 2.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final bytes = byteData.buffer.asUint8List();
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/Sakhi_Art_${DateTime.now().millisecondsSinceEpoch}.png');
+      await tempFile.writeAsBytes(bytes);
+
+      if (shareNow) {
+        await Share.shareXFiles([XFile(tempFile.path)], text: '🎨 मेरी बनाई हुई मेहंदी / मांडला आर्ट (SheCare Sakhi App)');
+      } else {
+        try {
+          final dlDir = Directory('/storage/emulated/0/Download');
+          if (!await dlDir.exists()) await dlDir.create(recursive: true);
+          final savedPath = '${dlDir.path}/SheCare_Art_${DateTime.now().millisecondsSinceEpoch}.png';
+          await tempFile.copy(savedPath);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('✅ आपकी आर्ट फ़ोन के Download फ़ोल्डर में सेव हो गई!')));
+          }
+        } catch (_) {
+          await Share.shareXFiles([XFile(tempFile.path)], text: '🎨 SheCare Sakhi Art');
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('🎨 मेहंदी व मांडला आर्ट'),
+        backgroundColor: Colors.purple.shade800,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.undo),
+            tooltip: 'पिछला मिटाएं',
+            onPressed: () {
+              setState(() {
+                if (strokes.isNotEmpty) {
+                  strokes.removeLast();
+                  strokeColors.removeLast();
+                  strokeWidths.removeLast();
+                } else if (stamps.isNotEmpty) {
+                  stamps.removeLast();
+                }
+              });
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'साफ़ करें',
+            onPressed: () => setState(() {
+              strokes.clear();
+              strokeColors.clear();
+              strokeWidths.clear();
+              stamps.clear();
+            }),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('🌿 हथेली मेहंदी', style: TextStyle(fontWeight: FontWeight.bold))),
+                    selected: !isMandalaMode,
+                    selectedColor: Colors.brown.shade200,
+                    onSelected: (_) => setState(() => isMandalaMode = false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ChoiceChip(
+                    label: const Center(child: Text('🕉️ 8-तरफ़ा मांडला', style: TextStyle(fontWeight: FontWeight.bold))),
+                    selected: isMandalaMode,
+                    selectedColor: Colors.purple.shade200,
+                    onSelected: (_) => setState(() => isMandalaMode = true),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: isMandalaMode ? const Color(0xFFFFF8E1) : const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.purple.shade300, width: 2),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: RepaintBoundary(
+                  key: _canvasKey,
+                  child: GestureDetector(
+                    onTapUp: (d) {
+                      setState(() {
+                        stamps.add({'pos': d.localPosition, 'emoji': selectedStamp});
+                      });
+                    },
+                    onPanStart: (d) {
+                      setState(() {
+                        strokes.add([d.localPosition]);
+                        strokeColors.add(currentColor);
+                        strokeWidths.add(brushSize);
+                      });
+                    },
+                    onPanUpdate: (d) {
+                      setState(() {
+                        strokes.last.add(d.localPosition);
+                      });
+                    },
+                    child: CustomPaint(
+                      painter: _ArtCanvasPainter(
+                        strokes: strokes,
+                        colors: strokeColors,
+                        widths: strokeWidths,
+                        stamps: stamps,
+                        isMandala: isMandalaMode,
+                      ),
+                      child: Container(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+                    Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: palette.map((c) {
+                        final sel = c == currentColor;
+                        return GestureDetector(
+                          onTap: () => setState(() => currentColor = c),
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            width: sel ? 30 : 24,
+                            height: sel ? 30 : 24,
+                            decoration: BoxDecoration(
+                              color: c,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: sel ? Colors.amber : Colors.white, width: 2.5),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    Row(
+                      children: ['🌸', '🍃', '🦚', '✨'].map((em) {
+                        final sel = em == selectedStamp;
+                        return GestureDetector(
+                          onTap: () => setState(() => selectedStamp = em),
+                          child: Container(
+                            margin: const EdgeInsets.only(left: 4),
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: sel ? Colors.purple.shade100 : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(em, style: const TextStyle(fontSize: 20)),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                        onPressed: () => _saveOrShareArt(shareNow: false),
+                        icon: const Icon(Icons.download),
+                        label: const Text('📥 फ़ोन में सेव'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                        onPressed: () => _saveOrShareArt(shareNow: true),
+                        icon: const Icon(Icons.share),
+                        label: const Text('📤 शेयर करें'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArtCanvasPainter extends CustomPainter {
+  final List<List<Offset>> strokes;
+  final List<Color> colors;
+  final List<double> widths;
+  final List<Map<String, dynamic>> stamps;
+  final bool isMandala;
+
+  _ArtCanvasPainter({required this.strokes, required this.colors, required this.widths, required this.stamps, required this.isMandala});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    if (!isMandala) {
+      final handPaint = Paint()
+        ..color = Colors.brown.withOpacity(0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      final palm = Path()
+        ..moveTo(center.dx - 55, size.height - 20)
+        ..lineTo(center.dx - 65, center.dy + 20)
+        ..quadraticBezierTo(center.dx - 115, center.dy - 10, center.dx - 95, center.dy - 30)
+        ..quadraticBezierTo(center.dx - 75, center.dy - 15, center.dx - 58, center.dy - 15)
+        ..lineTo(center.dx - 62, center.dy - 115)
+        ..quadraticBezierTo(center.dx - 48, center.dy - 130, center.dx - 38, center.dy - 115)
+        ..lineTo(center.dx - 32, center.dy - 35)
+        ..lineTo(center.dx - 24, center.dy - 135)
+        ..quadraticBezierTo(center.dx - 10, center.dy - 150, center.dx, center.dy - 135)
+        ..lineTo(center.dx + 4, center.dy - 35)
+        ..lineTo(center.dx + 14, center.dy - 125)
+        ..quadraticBezierTo(center.dx + 28, center.dy - 140, center.dx + 38, center.dy - 125)
+        ..lineTo(center.dx + 36, center.dy - 30)
+        ..lineTo(center.dx + 50, center.dy - 100)
+        ..quadraticBezierTo(center.dx + 64, center.dy - 112, center.dx + 72, center.dy - 96)
+        ..lineTo(center.dx + 62, center.dy + 20)
+        ..lineTo(center.dx + 52, size.height - 20);
+      canvas.drawPath(palm, handPaint);
+    } else {
+      final guidePaint = Paint()
+        ..color = Colors.purple.withOpacity(0.14)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2;
+      for (final r in [40.0, 80.0, 120.0, 155.0]) {
+        canvas.drawCircle(center, r, guidePaint);
+      }
+    }
+
+    for (int s = 0; s < strokes.length; s++) {
+      final pts = strokes[s];
+      final p = Paint()
+        ..color = colors[s]
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = widths[s];
+      final symCount = isMandala ? 8 : 1;
+      for (int k = 0; k < symCount; k++) {
+        final angle = (2 * math.pi / symCount) * k;
+        for (int i = 0; i < pts.length - 1; i++) {
+          final p1 = _rotate(pts[i], center, angle);
+          final p2 = _rotate(pts[i + 1], center, angle);
+          canvas.drawLine(p1, p2, p);
+        }
+      }
+    }
+
+    for (final st in stamps) {
+      final pos = st['pos'] as Offset;
+      final em = st['emoji'] as String;
+      final symCount = isMandala ? 8 : 1;
+      for (int k = 0; k < symCount; k++) {
+        final angle = (2 * math.pi / symCount) * k;
+        final rp = _rotate(pos, center, angle);
+        final tp = TextPainter(
+          text: TextSpan(text: em, style: const TextStyle(fontSize: 24)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(rp.dx - tp.width / 2, rp.dy - tp.height / 2));
+      }
+    }
+  }
+
+  Offset _rotate(Offset pt, Offset c, double a) {
+    if (a == 0) return pt;
+    final dx = pt.dx - c.dx;
+    final dy = pt.dy - c.dy;
+    return Offset(c.dx + dx * math.cos(a) - dy * math.sin(a), c.dy + dx * math.sin(a) + dy * math.cos(a));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+         
       
