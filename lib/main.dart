@@ -1884,74 +1884,7 @@ class _WaterPageState extends State<WaterPage> {
 
   void _drinkWater() {
     setState(() => glasses++);
-    _saveWaterData();
-    if (glasses == 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(backgroundColor: Colors.green, content: Text('🎉 बधाई हो! आज का 8 गिलास पानी पीने का लक्ष्य पूरा हो गया!')),
-      );
-    }
-  }
-
-  void _resetWater() {
-    setState(() => glasses = 0);
-    _saveWaterData();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('💧 Water Tracker'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        actions: [IconButton(icon: const Icon(Icons.refresh), tooltip: 'Reset Today', onPressed: _resetWater)],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              child: SwitchListTile(
-                secondary: const Icon(Icons.notifications_active, color: Colors.blue),
-                title: const Text('हर घंटे पानी रिमाइंडर (तेज़ रिंग सहित)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('नोटिफिकेशन पर टच करते ही सीधे यही वाटर पेज खुलेगा'),
-                value: reminderOn,
-                activeColor: Colors.blue,
-                onChanged: _toggleReminder,
-              ),
-            ),
-            const Spacer(),
-            const Text('💧', style: TextStyle(fontSize: 75)),
-            const SizedBox(height: 10),
-            Text('$glasses / 8 Glasses', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue)),
-            const SizedBox(height: 10),
-            if (glasses >= 8)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
-                child: const Text('🎉 शानदार! आपने आज का लक्ष्य पूरा कर लिया है!', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-              ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: _drinkWater,
-                icon: const Icon(Icons.check_circle, size: 28),
-                label: const Text('हाँ पी लिया (+1 गिलास) ✅', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-            ),
-            const Spacer(),
-          ],
-        ),
-      ),
-    );
-  }
-}
+    
 
 
 
