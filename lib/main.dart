@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/rendering.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -54,6 +55,33 @@ Future<void> main() async {
   );
   runApp(const SheCareApp());
 }
+Future<void> schedule24HourReminder(int id, String title, String body) async {
+  try {
+    final target = tz.TZDateTime.now(tz.local).add(const Duration(hours: 24));
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'shecare_24h_channel',
+        'SheCare 24-Hour Alerts',
+        channelDescription: 'Daily unlock alerts for Garden, Envelope & Glow Journey',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: UriAndroidNotificationSound('content://settings/system/notification_sound'),
+        enableVibration: true,
+      ),
+    );
+    await flutterLocalNotificationsPlugin.zonedSchedule(
+      id,
+      title,
+      body,
+      target,
+      details,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  } catch (_) {}
+}
+
 class SheCareApp extends StatelessWidget {
   const SheCareApp({super.key});
   @override
@@ -2585,7 +2613,7 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
   }
 }
 
-          class ArtiThaliPage extends StatefulWidget {
+class ArtiThaliPage extends StatefulWidget {
   const ArtiThaliPage({super.key});
   @override
   State<ArtiThaliPage> createState() => _ArtiThaliPageState();
@@ -2596,16 +2624,17 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
   late AnimationController _flowerCtrl;
   late AnimationController _bellCtrl;
   late AnimationController _flameCtrl;
+  final AudioPlayer _bellPlayer = AudioPlayer();
   bool diyaLit = true;
   bool showFlowers = false;
 
   @override
   void initState() {
     super.initState();
-    _rotCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();
+    _rotCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat();
     _flowerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4));
-    _bellCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-    _flameCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+    _bellCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 550));
+    _flameCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 750))..repeat(reverse: true);
   }
 
   @override
@@ -2614,15 +2643,50 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
     _flowerCtrl.dispose();
     _bellCtrl.dispose();
     _flameCtrl.dispose();
+    _bellPlayer.dispose();
     super.dispose();
+  }
+
+  Uint8List _buildTempleBellWav() {
+    const sampleRate = 22050;
+    const durationSec = 2.4;
+    final numSamples = (sampleRate * durationSec).toInt();
+    final dataSize = numSamples * 2;
+    final bytes = ByteData(44 + dataSize);
+    bytes.setUint32(0, 0x52494646, Endian.big);
+    bytes.setUint32(4, 36 + dataSize, Endian.little);
+    bytes.setUint32(8, 0x57415645, Endian.big);
+    bytes.setUint32(12, 0x666d7420, Endian.big);
+    bytes.setUint32(16, 16, Endian.little);
+    bytes.setUint16(20, 1, Endian.little);
+    bytes.setUint16(22, 1, Endian.little);
+    bytes.setUint32(24, sampleRate, Endian.little);
+    bytes.setUint32(28, sampleRate * 2, Endian.little);
+    bytes.setUint16(32, 2, Endian.little);
+    bytes.setUint16(34, 16, Endian.little);
+    bytes.setUint32(36, 0x64617461, Endian.big);
+    bytes.setUint32(40, dataSize, Endian.little);
+    for (int i = 0; i < numSamples; i++) {
+      final t = i / sampleRate;
+      final env = math.exp(-1.9 * t);
+      final s = env *
+          (0.55 * math.sin(2 * math.pi * 880 * t) +
+              0.28 * math.sin(2 * math.pi * 1760 * t) +
+              0.17 * math.sin(2 * math.pi * 2640 * t));
+      bytes.setInt16(44 + i * 2, (s.clamp(-1.0, 1.0) * 32767).toInt(), Endian.little);
+    }
+    return bytes.buffer.asUint8List();
   }
 
   Future<void> _ringBell() async {
     HapticFeedback.heavyImpact();
     _bellCtrl.forward(from: 0);
-    SystemSound.play(SystemSoundType.alert);
-    await Future.delayed(const Duration(milliseconds: 220));
-    SystemSound.play(SystemSoundType.click);
+    try {
+      await _bellPlayer.stop();
+      await _bellPlayer.play(BytesSource(_buildTempleBellWav()));
+    } catch (_) {
+      SystemSound.play(SystemSoundType.alert);
+    }
   }
 
   void _showerFlowers() {
@@ -2632,8 +2696,7 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
       if (mounted) setState(() => showFlowers = false);
     });
   }
-
-  @override
+   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('🪔 डिजिटल आरती थाली'), backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
@@ -2644,7 +2707,7 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 colors: [diyaLit ? Colors.amber.shade200 : Colors.grey.shade300, Colors.orange.shade100, Colors.deepOrange.shade50],
-                radius: 1.1,
+                radius: 1.15,
               ),
             ),
             child: Column(
@@ -2658,45 +2721,36 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
                       final swing = math.sin(_bellCtrl.value * math.pi * 6) * 0.35 * (1 - _bellCtrl.value);
                       return Transform.rotate(alignment: Alignment.topCenter, angle: swing, child: child);
                     },
-                    child: const Text('🔔', style: TextStyle(fontSize: 56)),
+                    child: const Text('🔔', style: TextStyle(fontSize: 54)),
                   ),
                 ),
                 const Text('॥ श्री गणेशाय नमः ॥', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 GestureDetector(
                   onTap: () => setState(() => diyaLit = !diyaLit),
                   child: RotationTransition(
                     turns: _rotCtrl,
                     child: Container(
-                      width: 230,
-                      height: 230,
+                      width: 240,
+                      height: 240,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(colors: [diyaLit ? Colors.amber.shade300 : Colors.grey.shade400, Colors.deepOrange.shade800]),
                         boxShadow: [BoxShadow(color: diyaLit ? Colors.orange.withOpacity(0.75) : Colors.black26, blurRadius: 30, spreadRadius: 8)],
                         border: Border.all(color: Colors.amberAccent, width: 6),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedBuilder(
-                            animation: _flameCtrl,
-                            builder: (_, child) => Transform.scale(
-                              scale: diyaLit ? (0.92 + 0.18 * _flameCtrl.value) : 1.0,
-                              child: child,
-                            ),
-                            child: Text(diyaLit ? '🔥' : '💨', style: const TextStyle(fontSize: 44)),
-                          ),
-                          const Text('🪔', style: TextStyle(fontSize: 64)),
-                          const Text('🌺 🍚 🌿 🥥', style: TextStyle(fontSize: 22)),
-                        ],
+                      child: AnimatedBuilder(
+                        animation: _flameCtrl,
+                        builder: (_, __) => CustomPaint(
+                          painter: _RealisticDiyaPainter(lit: diyaLit, flicker: _flameCtrl.value),
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(diyaLit ? 'दीपक प्रज्वलित है ✨ (बुझाने के लिए टच करें)' : 'दीपक बुझा हुआ है (जलाने के लिए टच करें)', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
-                const SizedBox(height: 26),
+                const SizedBox(height: 24),
                 Wrap(
                   spacing: 12,
                   runSpacing: 10,
@@ -2746,7 +2800,56 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
     );
   }
 }
-                  
+
+class _RealisticDiyaPainter extends CustomPainter {
+  final bool lit;
+  final double flicker;
+  _RealisticDiyaPainter({required this.lit, required this.flicker});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final bowlPaint = Paint()..color = const Color(0xFF8D3B14);
+    final rimPaint = Paint()..color = const Color(0xFFD86C27);
+    final bowl = Path()
+      ..moveTo(c.dx - 46, c.dy + 14)
+      ..quadraticBezierTo(c.dx, c.dy + 54, c.dx + 46, c.dy + 14)
+      ..close();
+    canvas.drawPath(bowl, bowlPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(c.dx, c.dy + 14), width: 92, height: 22), rimPaint);
+
+    if (lit) {
+      final glowPaint = Paint()..color = Colors.amberAccent.withOpacity(0.35 + 0.15 * flicker);
+      canvas.drawCircle(Offset(c.dx, c.dy - 22), 36 + 6 * flicker, glowPaint);
+
+      final outerFlame = Path()
+        ..moveTo(c.dx, c.dy + 8)
+        ..quadraticBezierTo(c.dx - 20, c.dy - 14, c.dx + (flicker - 0.5) * 6, c.dy - 48 - 6 * flicker)
+        ..quadraticBezierTo(c.dx + 20, c.dy - 14, c.dx, c.dy + 8);
+      canvas.drawPath(outerFlame, Paint()..color = Colors.deepOrange);
+
+      final innerFlame = Path()
+        ..moveTo(c.dx, c.dy + 4)
+        ..quadraticBezierTo(c.dx - 10, c.dy - 10, c.dx + (flicker - 0.5) * 3, c.dy - 32 - 4 * flicker)
+        ..quadraticBezierTo(c.dx + 10, c.dy - 10, c.dx, c.dy + 4);
+      canvas.drawPath(innerFlame, Paint()..color = Colors.yellowAccent);
+    } else {
+      final smokePaint = Paint()
+        ..color = Colors.grey.shade600.withOpacity(0.5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      final smoke = Path()
+        ..moveTo(c.dx, c.dy + 4)
+        ..quadraticBezierTo(c.dx - 12, c.dy - 14, c.dx + 8, c.dy - 30)
+        ..quadraticBezierTo(c.dx + 18, c.dy - 44, c.dx - 4, c.dy - 58);
+      canvas.drawPath(smoke, smokePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
       class JapMalaPage extends StatefulWidget {
   const JapMalaPage({super.key});
   @override
@@ -2869,41 +2972,77 @@ class _JapMalaPageState extends State<JapMalaPage> {
   }
 }
        
-       class VirtualGardenPage extends StatefulWidget {
+
+ class VirtualGardenPage extends StatefulWidget {
   const VirtualGardenPage({super.key});
   @override
   State<VirtualGardenPage> createState() => _VirtualGardenPageState();
 }
 
-class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProviderStateMixin {
+class _VirtualGardenPageState extends State<VirtualGardenPage> {
   int plantIndex = 0;
   int stage = 0;
   int bonusDrops = 0;
   int lastWaterMs = 0;
-  bool isWatering = false;
-  late AnimationController _swayCtrl;
-  late AnimationController _dropCtrl;
 
-  final List<Map<String, String>> plants = [
-    {'name': '🌹 शाही गुलाब का बाग', 'flower': '🌷', 'fruit': '🌹', 'seed': '🪴 गमले में गुलाब का बीज बोया गया', 'sprout': '🌱 मिट्टी से नन्हा अंकुर फूट पड़ा!', 'plant': '🌿 घना हरा गुलाब का पौधा बढ़ रहा है', 'bloom': '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!', 'harvest': '🌹 वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'},
-    {'name': '🥭 मीठे आम का पेड़', 'flower': '🌼', 'fruit': '🥭', 'seed': '🪴 मिट्टी में आम की गुठली बोई गई', 'sprout': '🌱 नन्हा आम का अंकुर निकल आया!', 'plant': '🌳 हरा-भरा आम का पेड़ लहलहा रहा है', 'bloom': '🌼 पूरे पेड़ की डालियों पर आम के बौर (फूल) आ गए!', 'harvest': '🥭 वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'},
-    {'name': '🍎 कश्मीरी सेब का पेड़', 'flower': '🌸', 'fruit': '🍎', 'seed': '🪴 मिट्टी में सेब का बीज लगाया गया', 'sprout': '🌱 नन्हा सेब का अंकुर उग आया!', 'plant': '🌳 घना हरा सेब का पेड़ बढ़ रहा है', 'bloom': '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!', 'harvest': '🍎 वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'},
-    {'name': '🍊 रसीले संतरे का पेड़', 'flower': '🌼', 'fruit': '🍊', 'seed': '🪴 गमले में संतरे का बीज बोया गया', 'sprout': '🌱 नन्हा संतरे का अंकुर निकल आया!', 'plant': '🌳 हरा-भरा संतरे का पेड़ लहलहा रहा है', 'bloom': '🌼 पूरे पेड़ की शाखाओं पर सफेद-पीले फूल खिले!', 'harvest': '🍊 वाह! पूरा पेड़ रसीले नारंगी संतरों से भर गया!'},
+  final List<Map<String, dynamic>> plants = [
+    {
+      'name': '🌹 शाही गुलाब का बाग',
+      'stages': [
+        '🪴 मिट्टी के गमले में गुलाब का बीज बोया गया',
+        '🌱 मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
+        '🌿 घना हरा गुलाब का पौधा बढ़ रहा है',
+        '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
+        '🌹 वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'
+      ],
+      'prompts': [
+        'terracotta pot filled with rich dark soil and a tiny rose seed macro realistic 3d photo',
+        'tiny green rose sprout growing in a terracotta pot sunlight realistic macro photo',
+        'healthy lush green rose bush plant in a clay pot garden realistic photo',
+        'lush green rose bush covered with dozens of blooming pink and red rose buds realistic photo',
+        'magnificent blooming rose bush overflowing with vibrant red and pink roses garden sunlight realistic photo'
+      ],
+    },
+    {
+      'name': '🥭 मीठे आम का पेड़',
+      'stages': [
+        '🪴 मिट्टी में आम की गुठली बोई गई',
+        '🌱 नन्हा आम का अंकुर निकल आया!',
+        '🌳 हरा-भरा आम का पेड़ लहलहा रहा है',
+        '🌼 पूरे पेड़ की डालियों पर आम के बौर (फूल) आ गए!',
+        '🥭 वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'
+      ],
+      'prompts': [
+        'clay garden pot with dark soil and mango seed planted sunlight realistic photo',
+        'young green mango sapling sprout with fresh leaves in pot realistic photo',
+        'lush green young mango tree growing in sunny garden realistic photo',
+        'green mango tree branches covered with abundant mango blossoms flowers realistic photo',
+        'lush green mango tree heavily laden with dozens of ripe golden yellow mangoes sunlight realistic photo'
+      ],
+    },
+    {
+      'name': '🍎 कश्मीरी सेब का पेड़',
+      'stages': [
+        '🪴 मिट्टी में सेब का बीज लगाया गया',
+        '🌱 नन्हा सेब का अंकुर उग आया!',
+        '🌳 घना हरा सेब का पेड़ बढ़ रहा है',
+        '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
+        '🍎 वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'
+      ],
+      'prompts': [
+        'terracotta pot with moist soil and apple seeds macro realistic photo',
+        'cute small green apple tree seedling sprouting in pot sunlight realistic photo',
+        'healthy green apple tree with dense foliage in garden realistic photo',
+        'apple tree in full spring bloom covered in pink and white blossoms realistic photo',
+        'lush orchard apple tree laden with dozens of bright red juicy apples sunlight realistic photo'
+      ],
+    },
   ];
 
   @override
   void initState() {
     super.initState();
-    _swayCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
-    _dropCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _load();
-  }
-
-  @override
-  void dispose() {
-    _swayCtrl.dispose();
-    _dropCtrl.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -2938,20 +3077,20 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
       setState(() {
         bonusDrops--;
         stage++;
-        isWatering = true;
       });
     } else {
       if (_remainingTime() > Duration.zero) return;
       setState(() {
         lastWaterMs = DateTime.now().millisecondsSinceEpoch;
         stage++;
-        isWatering = true;
       });
+      await schedule24HourReminder(
+        90101,
+        '💧 बगीचे में पानी देने का समय!',
+        'सखी, आपके प्यारे पौधे को आज की पानी की बूंद देने का समय हो गया है 🌱',
+      );
     }
     HapticFeedback.mediumImpact();
-    _dropCtrl.forward(from: 0).whenComplete(() {
-      if (mounted) setState(() => isWatering = false);
-    });
     await _save();
   }
 
@@ -2962,77 +3101,16 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     });
     await _save();
   }
-    Widget _buildAnimatedTree(Map<String, String> cur) {
-    final fEmoji = stage == 3 ? cur['flower']! : cur['fruit']!;
-    return AnimatedBuilder(
-      animation: _swayCtrl,
-      builder: (_, __) {
-        final angle = (_swayCtrl.value - 0.5) * 0.07;
-        return Transform.rotate(
-          alignment: Alignment.bottomCenter,
-          angle: angle,
-          child: SizedBox(
-            height: 210,
-            width: 240,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                if (stage == 0) ...[
-                  const Positioned(bottom: 10, child: Text('🪴', style: TextStyle(fontSize: 82))),
-                  const Positioned(bottom: 72, child: Text('🌰', style: TextStyle(fontSize: 28))),
-                ] else if (stage == 1) ...[
-                  const Positioned(bottom: 8, child: Text('🪴', style: TextStyle(fontSize: 84))),
-                  const Positioned(bottom: 72, child: Text('🌱', style: TextStyle(fontSize: 58))),
-                ] else ...[
-                  const Positioned(bottom: 4, child: Text('🪴', style: TextStyle(fontSize: 76))),
-                  Positioned(
-                    bottom: 52,
-                    child: AnimatedScale(
-                      duration: const Duration(milliseconds: 500),
-                      scale: stage == 2 ? 0.85 : 1.05,
-                      child: const Text('🌳', style: TextStyle(fontSize: 135)),
-                    ),
-                  ),
-                  if (stage >= 3) ...[
-                    Positioned(top: 28, left: 75, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
-                    Positioned(top: 24, right: 75, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
-                    Positioned(top: 54, left: 54, child: Text(fEmoji, style: const TextStyle(fontSize: 28))),
-                    Positioned(top: 50, child: Text(fEmoji, style: const TextStyle(fontSize: 30))),
-                    Positioned(top: 54, right: 54, child: Text(fEmoji, style: const TextStyle(fontSize: 28))),
-                    Positioned(top: 84, left: 66, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
-                    Positioned(top: 84, right: 66, child: Text(fEmoji, style: const TextStyle(fontSize: 26))),
-                  ],
-                ],
-                if (isWatering)
-                  AnimatedBuilder(
-                    animation: _dropCtrl,
-                    builder: (_, __) => Positioned(
-                      top: _dropCtrl.value * 110,
-                      child: const Row(
-                        children: [
-                          Text('💧', style: TextStyle(fontSize: 26)),
-                          SizedBox(width: 14),
-                          Text('💧', style: TextStyle(fontSize: 30)),
-                          SizedBox(width: 14),
-                          Text('💧', style: TextStyle(fontSize: 26)),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final cur = plants[plantIndex];
-    final stageTexts = [cur['seed']!, cur['sprout']!, cur['plant']!, cur['bloom']!, cur['harvest']!];
+    final stageTexts = List<String>.from(cur['stages']);
+    final stagePrompts = List<String>.from(cur['prompts']);
     final rem = _remainingTime();
     final canDailyWater = rem == Duration.zero && stage < 4;
+    final imgUrl =
+        'https://pollinations.ai{Uri.encodeComponent(stagePrompts[stage])}?width=500&height=420&nologo=true&seed=${plantIndex * 10 + stage + 5}';
 
     return Scaffold(
       appBar: AppBar(title: const Text('🌳 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
@@ -3046,16 +3124,45 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [Colors.lightBlue.shade50, Colors.green.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                color: Colors.green.shade50,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.green, width: 2),
               ),
               child: Column(
                 children: [
-                  _buildAnimatedTree(cur),
-                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.network(
+                      imgUrl,
+                      height: 230,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (_, child, progress) => progress == null
+                          ? child
+                          : SizedBox(
+                              height: 230,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const CircularProgressIndicator(color: Colors.green),
+                                    const SizedBox(height: 8),
+                                    Text('आपका पौधा तैयार हो रहा है... 🌱', style: TextStyle(color: Colors.green.shade800)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                      errorBuilder: (_, __, ___) => SizedBox(
+                        height: 200,
+                        child: Center(
+                          child: Text(stage >= 4 ? '🌳🍎🌸' : (stage >= 2 ? '🌳' : '🌱'), style: const TextStyle(fontSize: 90)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
@@ -3105,6 +3212,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     );
   }
 }
+
          
 class GlowJourneyPage extends StatefulWidget {
   const GlowJourneyPage({super.key});
