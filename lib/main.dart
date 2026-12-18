@@ -1134,7 +1134,7 @@ class AlarmPage extends StatefulWidget {
 }
 
 class _AlarmPageState extends State<AlarmPage> {
-  final TextEditingController _taskCtrl = TextEditingController();
+  final TextEditingController taskCtrl = TextEditingController();
   TimeOfDay selectedTime = TimeOfDay.now();
   List<Map<String, dynamic>> alarms = [];
 
