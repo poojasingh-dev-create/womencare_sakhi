@@ -1827,42 +1827,45 @@ class _WaterPageState extends State<WaterPage> {
   }
 
   Future<void> _scheduleHourlyWaterAlarms() async {
-    final androidImpl = flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidImpl?.requestNotificationsPermission();
-    await androidImpl?.requestExactAlarmsPermission();
+    try {
+      final androidImpl = flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await androidImpl?.requestNotificationsPermission();
+      await androidImpl?.requestExactAlarmsPermission();
 
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'water_hourly_ring_channel_v2',
-      'Hourly Water Reminder Ring',
-      channelDescription: 'Hourly water drinking reminder with ring sound',
-      importance: Importance.max,
-      priority: Priority.max,
-      playSound: true,
-      enableVibration: true,
-      audioAttributesUsage: AudioAttributesUsage.alarm,
-      icon: '@mipmap/ic_launcher',
-    );
-    const details = NotificationDetails(android: androidDetails);
-
-    final now = DateTime.now();
-    for (int hour = 8; hour <= 21; hour++) {
-      var target = DateTime(now.year, now.month, now.day, hour, 0);
-      if (target.isBefore(now)) {
-        target = target.add(const Duration(days: 1));
-      }
-      await flutterLocalNotificationsPlugin.zonedSchedule(
-        200 + hour,
-        '💧 पानी पीने का समय हो गया है!',
-        'अपनी सेहत और ताज़गी के लिए 1 गिलास पानी पिएं — टच करके वाटर पेज खोलें ✅',
-        tz.TZDateTime.from(target, tz.local),
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'water_tracker',
+      final androidDetails = AndroidNotificationDetails(
+        'water_hourly_ring_channel_v3',
+        'Hourly Water Reminder Ring',
+        channelDescription: 'Hourly water drinking reminder with ring sound',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: const UriAndroidNotificationSound('content://settings/system/notification_sound'),
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        icon: '@mipmap/ic_launcher',
       );
-    }
+      final details = NotificationDetails(android: androidDetails);
+
+      final now = DateTime.now();
+      for (int hour = 8; hour <= 21; hour++) {
+        var target = DateTime(now.year, now.month, now.day, hour, 0);
+        if (target.isBefore(now)) {
+          target = target.add(const Duration(days: 1));
+        }
+        await flutterLocalNotificationsPlugin.zonedSchedule(
+          200 + hour,
+          '💧 पानी पीने का समय हो गया है!',
+          'अपनी सेहत और ताज़गी के लिए 1 गिलास पानी पिएं - टच करके वाटर पेज खोलें ✅',
+          tz.TZDateTime.from(target, tz.local),
+          details,
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: DateTimeComponents.time,
+          payload: 'water_tracker',
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _toggleReminder(bool val) async {
@@ -1872,21 +1875,75 @@ class _WaterPageState extends State<WaterPage> {
       await _scheduleHourlyWaterAlarms();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('🔔 हर 1 घंटे पर तेज़ घंटी वाला वाटर रिमाइंडर चालू हो गया है!')),
+          const SnackBar(backgroundColor: Colors.green, content: Text('🔔 हर 1 घंटे पर तेज़ घंटी वाला वाटर रिमाइंडर चालू हो गया है!')),
         );
       }
     } else {
       for (int hour = 8; hour <= 21; hour++) {
-        await flutterLocalNotificationsPlugin.cancel(200 + hour);
+        try {
+          await flutterLocalNotificationsPlugin.cancel(200 + hour);
+        } catch (_) {}
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('🗑️ वाटर रिमाइंडर बंद और रद्द कर दिया गया!')),
+        );
       }
     }
   }
 
-  void _drinkWater() {
-    setState(() => glasses++);
-    
-
-
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('💧 Water Tracker'),
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'रीसेट / हटाएं',
+            onPressed: () async {
+              setState(() => glasses = 0);
+              await _saveWaterData();
+              await _toggleReminder(false);
+            },
+          ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('आज पिए गए गिलास: $glasses / 8', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const SizedBox(height: 16),
+            LinearProgressIndicator(value: (glasses / 8).clamp(0.0, 1.0), minHeight: 14, color: Colors.blue, backgroundColor: Colors.blue.shade100),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
+              onPressed: () async {
+                setState(() => glasses++);
+                await _saveWaterData();
+              },
+              icon: const Icon(Icons.local_drink),
+              label: const Text('+1 गिलास पानी पिया 💧', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 20),
+            Card(
+              child: SwitchListTile(
+                title: const Text('🔔 हर 1 घंटे में पानी का रिमाइंडर', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('सुबह 8 बजे से रात 9 बजे तक तेज़ घंटी और नोटिफिकेशन'),
+                value: reminderOn,
+                onChanged: _toggleReminder,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class BudgetPage extends StatefulWidget {
   const BudgetPage({super.key});
