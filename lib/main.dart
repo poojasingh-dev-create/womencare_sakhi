@@ -3340,9 +3340,12 @@ class _GlowJourneyPageState extends State<GlowJourneyPage> {
                           lastDoneMs = DateTime.now().millisecondsSinceEpoch;
                         });
                         await _save();
+                                              await schedule24HourReminder(90102, '🧘‍♀️ 21-दिन निखार यात्रा!', 'सखी, आपकी निखार यात्रा का अगला नया दिन खुल गया है ✨');
+                      
                       }
                     : null,
                 icon: const Icon(Icons.check_circle),
+              
                 label: Text(canDoToday ? '✅ आज का टास्क पूरा किया' : '⏳ अगला दिन ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद खुलेगा'),
               ),
           ],
@@ -3417,6 +3420,8 @@ class _MagicEnvelopePageState extends State<MagicEnvelopePage> {
     });
     await p.setInt('me_idx', msgIndex);
     await p.setInt('me_last', lastOpenMs);
+        await schedule24HourReminder(90103, '💌 आज का जादुई लिफ़ाफ़ा खुल गया!', 'सखी, आपके लिए आज का नया शुभ संदेश तैयार है ✨');
+    
   }
 
   @override
@@ -3598,35 +3603,80 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
   }
 }
 
-
-      class FridgeRecipePage extends StatefulWidget {
+class FridgeRecipePage extends StatefulWidget {
   const FridgeRecipePage({super.key});
   @override
   State<FridgeRecipePage> createState() => _FridgeRecipePageState();
 }
 
 class _FridgeRecipePageState extends State<FridgeRecipePage> {
-  final List<String> items = ['आलू', 'पनीर', 'टमाटर', 'गोभी', 'मटर', 'भिंडी', 'बेसन', 'सूजी', 'दाल', 'चावल', 'प्याज', 'पालक'];
-  final Set<String> selected = {'आलू'};
+  final TextEditingController _searchCtrl = TextEditingController();
+  final List<String> quickItems = ['आलू', 'पनीर', 'टमाटर', 'गोभी', 'मटर', 'भिंडी', 'बेसन', 'सूजी', 'दाल', 'चावल', 'प्याज', 'पालक'];
+  String query = '';
 
-  final List<Map<String, String>> allRecipes = [
-    {'tag': 'आलू', 'title': '🥔 चटपटे जीरा आलू', 'ing': 'उबले आलू 4, जीरा 1 चम्मच, हल्दी, धनिया पाउडर, हरी मिर्च, हरा धनिया, घी/तेल।', 'method': 'कड़ाही में तेल गर्म करके जीरा व हरी मिर्च तड़काएं। कटे हुए उबले आलू, हल्दी, नमक और धनिया पाउडर डालकर 5 मिनट सुनहरा भूनें। ऊपर से हरा धनिया व नींबू रस डालकर गरमागरम परोसें।'},
-    {'tag': 'आलू', 'title': '🥪 क्रिस्पी आलू सैंडविच', 'ing': 'उबले आलू 3, ब्रेड स्लाइस 6, प्याज, हरी मिर्च, चाट मसाला, मक्खन।', 'method': 'उबले आलू में बारीक प्याज, मिर्च, नमक और चाट मसाला मिलाकर भरावन बनाएं। ब्रेड के बीच भरें और तवे पर मक्खन लगाकर दोनों तरफ़ से सुनहरा सेकें।'},
-    {'tag': 'पनीर', 'title': '🧀 झटपट पनीर भुर्जी', 'ing': 'कद्दूकस पनीर 200g, प्याज 2, टमाटर 2, अदरक-लहसुन, हल्दी, गरम मसाला।', 'method': 'तेल में जीरा और प्याज सुनहरा भूनें। टमाटर व मसाले डालकर तेल छोड़ने तक पकाएं। अब कद्दूकस पनीर डालकर 3 मिनट भूनें और धनिया डालकर पराठे के साथ परोसें।'},
-    {'tag': 'पनीर', 'title': '🍛 शाही मटर पनीर', 'ing': 'पनीर 200g, हरी मटर 1 कप, टमाटर-प्याज पेस्ट, काजू पेस्ट, क्रीम, मसाले।', 'method': 'प्याज-टमाटर की ग्रेवी भूनकर मटर और थोड़ा पानी डालकर 7 मिनट पकाएं। पनीर के टुकड़े और गरम मसाला डालकर 3 मिनट धीमी आंच पर पकाएं।'},
-    {'tag': 'बेसन', 'title': '🥞 हेल्दी बेसन चीला', 'ing': 'बेसन 1 कप, बारीक प्याज, टमाटर, शिमला मिर्च, अजवाइन, हल्दी, नमक।', 'method': 'बेसन में पानी मिलाकर गाढ़ा घोल बनाएं और सारी कटी सब्जियां व मसाले डालें। गर्म तवे पर फैलाकर दोनों ओर से हल्का तेल लगाकर कुरकुरा सेकें।'},
-    {'tag': 'सूजी', 'title': '🍲 वेजिटेबल सूजी उपमा', 'ing': 'सूजी 1 कप, राई, करी पत्ता, मटर, गाजर, प्याज, नींबू रस।', 'method': 'सूजी को हल्का भून लें। कड़ाही में राई-करी पत्ता तड़काकर सब्जियां भूनें, 2.5 कप गर्म पानी व नमक डालें, फिर सूजी डालकर ढककर 4 मिनट पकाएं।'},
-    {'tag': 'दाल', 'title': '🍛 ढाबा स्टाइल दाल तड़का', 'ing': 'अरहर/मूंग दाल 1 कप, टमाटर, लहसुन, जीरा, हींग, लाल मिर्च, घी।', 'method': 'दाल को हल्दी-नमक के साथ उबाल लें। घी में जीरा, हींग, लहसुन और टमाटर का तड़का लगाकर उबली दाल में मिलाएं।'},
-    {'tag': 'पालक', 'title': '🥬 आयरन-रिच पालक पनीर', 'ing': 'पालक 1 गड्डी, पनीर 150g, लहसुन, अदरक, हरी मिर्च, जीरा, मलाई।', 'method': 'पालक को 2 मिनट उबालकर पीस लें। लहसुन-जीरा तड़काकर पालक पेस्ट पकाएं और पनीर के टुकड़े डालकर 3 मिनट उबालें।'},
-    {'tag': 'गोभी', 'title': '🥦 मसाला आलू-गोभी', 'ing': 'फूलगोभी 1, आलू 2, टमाटर, अदरक, हल्दी, धनिया-जीरा पाउडर।', 'method': 'तेल में जीरा और अदरक भूनकर गोभी व आलू डालें। सारे मसाले डालकर ढककर धीमी आंच पर 12 मिनट गलने तक पकाएं।'},
-    {'tag': 'भिंडी', 'title': '🥗 कुरकुरी मसाला भिंडी', 'ing': 'भिंडी 250g, प्याज 2, अमचूर पाउडर, हल्दी, धनिया पाउडर, सौंफ।', 'method': 'भिंडी को धोकर पोंछें और काट लें। तेल में जीरा-प्याज भूनकर भिंडी डालें और बिना ढके 10 मिनट पकाएं, अंत में अमचूर डालें।'},
-    {'tag': 'चावल', 'title': '🍚 वेज पुलाव / फ्राइड राइस', 'ing': 'बासमती चावल 1 कप, मटर, गाजर, शिमला मिर्च, जीरा, गरम मसाला।', 'method': 'घी में जीरा व सारी सब्जियां भूनें, भीगे हुए चावल और 2 कप पानी डालकर 2 सीटी आने तक पकाएं।'},
-    {'tag': 'टमाटर', 'title': '🍅 टमाटर की खट्टी-मीठी चटनी', 'ing': 'पके टमाटर 4, गुड़ 2 चम्मच, कलौंजी, सौंफ, लाल मिर्च, नमक।', 'method': 'तेल में कलौंजी-सौंफ तड़काकर कटे टमाटर गलने तक पकाएं, फिर गुड़ व नमक डालकर गाढ़ा होने तक पकाएं।'},
+  List<Map<String, String>> allRecipes = [
+    {
+      'title': '🥔 चटपटे जीरा आलू (पूरी विधि)',
+      'ing': 'उबले आलू 4 मध्यम, जीरा 1 छोटा चम्मच, हल्दी 1/2 चम्मच, धनिया पाउडर 1 चम्मच, लाल मिर्च 1/2 चम्मच, अमचूर 1/2 चम्मच, हरी मिर्च 2, अदरक 1 इंच, हरा धनिया, घी/तेल 2 बड़े चम्मच, नमक स्वादानुसार।',
+      'method': '1. सबसे पहले उबले हुए आलुओं को छीलकर मध्यम आकार के चौकोर टुकड़ों में काट लें।\n2. कड़ाही में 2 बड़े चम्मच घी या तेल गर्म करें और उसमें 1 चम्मच जीरा डालकर सुनहरा चटकने दें।\n3. बारीक कटी हरी मिर्च और कद्दूकस अदरक डालकर 30 सेकंड भूनें।\n4. आंच धीमी करके हल्दी, धनिया पाउडर और लाल मिर्च डालें, फिर तुरंत कटे हुए आलू और नमक डालकर अच्छे से मिलाएं।\n5. धीमी आंच पर 5-6 मिनट तक सुनहरा और हल्का कुरकुरा होने तक भूनें।\n6. अंत में अमचूर पाउडर और हरा धनिया डालकर गरमागरम पराठे या दाल-चावल के साथ परोसें!'
+    },
+    {
+      'title': '🧀 ढाबा स्टाइल पनीर भुर्जी (पूरी विधि)',
+      'ing': 'ताज़ा पनीर 250 ग्राम (कद्दूकस किया हुआ), बारीक कटे प्याज 2, बारीक कटे टमाटर 2, अदरक-लहसुन पेस्ट 1 चम्मच, हरी मिर्च 2, जीरा 1 चम्मच, हल्दी 1/2 चम्मच, धनिया पाउडर 1 चम्मच, गरम मसाला 1/2 चम्मच, कसूरी मेथी 1 चम्मच, तेल/मक्खन 2 बड़े चम्मच, हरा धनिया।',
+      'method': '1. कड़ाही में 2 बड़े चम्मच तेल और मक्खन गर्म करें, फिर जीरा डालकर तड़काएं।\n2. बारीक कटे प्याज और हरी मिर्च डालकर सुनहरा भूरा होने तक भूनें।\n3. अदरक-लहसुन का पेस्ट डालकर 1 मिनट भूनें ताकि कच्ची महक निकल जाए।\n4. बारीक कटे टमाटर, नमक, हल्दी और धनिया पाउडर डालकर ढक दें और 4-5 मिनट तक टमाटर गलने व तेल छोड़ने तक पकाएं।\n5. अब कद्दूकस किया हुआ पनीर डालकर हल्के हाथों से मिलाएं और 3-4 मिनट धीमी आंच पर पकाएं।\n6. अंत में गरम मसाला, भुनी कसूरी मेथी और हरा धनिया डालकर गरमागरम रोटी या ब्रेड के साथ परोसें!'
+    },
+    {
+      'title': '🥞 हेल्दी वेजिटेबल बेसन चीला (पूरी विधि)',
+      'ing': 'बेसन 1 कप, बारीक कटा प्याज 1, बारीक कटा टमाटर 1, कद्दूकस गाजर/शिमला मिर्च 1/2 कप, हरी मिर्च 1, अजवाइन 1/2 चम्मच, हल्दी 1/4 चम्मच, लाल मिर्च 1/4 चम्मच, हरा धनिया, नमक स्वादानुसार, तेल सेकने के लिए।',
+      'method': '1. एक बड़े बर्तन में 1 कप बेसन लें और थोड़ा-थोड़ा पानी डालते हुए बिना गुठलियों वाला मध्यम गाढ़ा घोल तैयार करें।\n2. इस घोल में प्याज, टमाटर, गाजर, शिमला मिर्च, हरी मिर्च, हरा धनिया, अजवाइन, हल्दी, लाल मिर्च और नमक डालकर अच्छे से फेंट लें।\n3. नॉन-स्टिक तवा गर्म करें और हल्का तेल लगाकर चिकना करें।\n4. एक कड़छी घोल तवे पर डालकर गोल आकार में फैलाएं और चारों तरफ़ थोड़ा तेल डालें।\n5. मध्यम आंच पर 2-3 मिनट नीचे से सुनहरा होने तक सेकें, फिर पलटकर दूसरी तरफ़ से भी कुरकुरा होने तक सेकें।\n6. हरी चटनी या दही के साथ गरमागरम नाश्ते में परोसें!'
+    },
+    {
+      'title': '🍲 खिली-खिली वेजिटेबल सूजी उपमा (पूरी विधि)',
+      'ing': 'सूजी (रवा) 1 कप, राई 1 चम्मच, उड़द दाल 1 चम्मच, करी पत्ता 8-10, बारीक कटा प्याज 1, हरी मटर 1/4 कप, बारीक कटी गाजर 1/4 कप, हरी मिर्च 2, अदरक 1 चम्मच, पानी 2.5 कप, नींबू का रस 1 चम्मच, घी/तेल 2 बड़े चम्मच, नमक स्वादानुसार।',
+      'method': '1. सूखी कड़ाही में सूजी को धीमी आंच पर 3-4 मिनट हल्का खुशबू आने तक भूनकर एक प्लेट में निकाल लें।\n2. उसी कड़ाही में 2 चम्मच घी गर्म करें, राई, उड़द दाल और करी पत्ता डालकर चटकने दें।\n3. प्याज, अदरक और हरी मिर्च डालकर 1 मिनट भूनें, फिर मटर और गाजर डालकर 2 मिनट पकाएं।\n4. अब 2.5 कप पानी और नमक डालकर पानी में उबाल आने दें।\n5. उबलते पानी में एक हाथ से भुनी सूजी डालते हुए दूसरे हाथ से लगातार चलाएं ताकि गुठलियां न बनें।\n6. ढक्कन लगाकर धीमी आंच पर 3-4 मिनट भाप में पकने दें। अंत में नींबू का रस और हरा धनिया मिलाकर परोसें!'
+    },
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadContentRecipes();
+  }
+
+  Future<void> _loadContentRecipes() async {
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 7));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final live = list
+            .where((e) {
+              final cat = (e['category'] ?? '').toString().toLowerCase();
+              return cat.contains('recipe') || cat.contains('रसोई') || cat.contains('खाना');
+            })
+            .map((e) => {
+                  'title': (e['title'] ?? '').toString(),
+                  'ing': (e['ing'] ?? e['tag'] ?? '').toString(),
+                  'method': (e['steps'] ?? e['method'] ?? '').toString(),
+                })
+            .where((m) => m['title']!.isNotEmpty && m['method']!.isNotEmpty)
+            .toList();
+        if (live.isNotEmpty && mounted) {
+          setState(() => allRecipes = [...live, ...allRecipes]);
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final matched = allRecipes.where((r) => selected.contains(r['tag']) || selected.any((s) => r['ing']!.contains(s))).toList();
+    final words = query.toLowerCase().replaceAll(' और ', ',').split(RegExp(r'[,।\s]+')).map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final matched = words.isEmpty
+        ? allRecipes
+        : allRecipes.where((r) {
+            final full = '${r['title']} ${r['ing']} ${r['method']}'.toLowerCase();
+            return words.any((w) => full.contains(w));
+          }).toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('🍳 स्मार्ट रेसिपी फाइंडर'), backgroundColor: Colors.teal, foregroundColor: Colors.white),
       body: Padding(
@@ -3634,45 +3684,68 @@ class _FridgeRecipePageState extends State<FridgeRecipePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('आपके फ्रिज/किचन में क्या रखा है? चुनें:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: items.map((it) {
-                final isSel = selected.contains(it);
-                return FilterChip(
-                  label: Text(it, style: TextStyle(color: isSel ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
-                  selected: isSel,
-                  selectedColor: Colors.teal,
-                  onSelected: (v) => setState(() => v ? selected.add(it) : selected.remove(it)),
-                );
-              }).toList(),
+            TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => setState(() => query = v),
+              decoration: InputDecoration(
+                hintText: 'घर/फ्रिज में क्या रखा है? लिखें (जैसे: आलू, पनीर, बेसन)...',
+                prefixIcon: const Icon(Icons.search, color: Colors.teal),
+                suffixIcon: query.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => query = '');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              ),
             ),
-            const Divider(height: 22),
-            Text('📋 मिली हुई रेसिपी (${matched.length}) — पूरी विधि सहित:', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: quickItems.map((it) {
+                  final active = query.contains(it);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      backgroundColor: active ? Colors.teal : Colors.teal.shade50,
+                      label: Text(it, style: TextStyle(color: active ? Colors.white : Colors.teal.shade900, fontWeight: FontWeight.bold)),
+                      onPressed: () {
+                        _searchCtrl.text = it;
+                        setState(() => query = it);
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const Divider(height: 18),
+            Text('📋 मिली हुई रेसिपी (${matched.length}) — पूरी स्टेप-बाय-स्टेप विधि सहित:', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Expanded(
               child: matched.isEmpty
-                  ? const Center(child: Text('कृपया ऊपर से कम से कम एक सब्ज़ी या सामग्री चुनें 🥗'))
+                  ? Center(child: Text('"$query" से जुड़ी रेसिपी अभी नहीं मिली। कोई दूसरी सब्ज़ी लिखकर देखें या ऊपर दिए बटन चुनें 🥗', textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.black54)))
                   : ListView.builder(
                       itemCount: matched.length,
                       itemBuilder: (_, i) {
                         final r = matched[i];
                         return Card(
                           elevation: 3,
-                          margin: const EdgeInsets.only(bottom: 12),
+                          margin: const EdgeInsets.only(bottom: 14),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           child: Padding(
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(r['title']!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.teal)),
-                                const SizedBox(height: 6),
-                                Text('🛒 सामग्री: ${r['ing']}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
-                                const SizedBox(height: 6),
-                                Text('👩‍🍳 बनाने की विधि: ${r['method']}', style: const TextStyle(color: Colors.black87, height: 1.4)),
+                                Text(r['title']!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal)),
+                                const SizedBox(height: 8),
+                                Text('🛒 संपूर्ण सामग्री:\n${r['ing']}', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87, height: 1.4)),
+                                const SizedBox(height: 10),
+                                Text('👩‍🍳 बनाने की पूरी स्टेप-बाय-स्टेप विधि:\n${r['method']}', style: const TextStyle(color: Colors.black87, height: 1.45)),
                               ],
                             ),
                           ),
@@ -3686,7 +3759,6 @@ class _FridgeRecipePageState extends State<FridgeRecipePage> {
     );
   }
 }
-      
 class MehndiMandalaPage extends StatefulWidget {
   const MehndiMandalaPage({super.key});
   @override
@@ -3699,10 +3771,18 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
   final List<Color> strokeColors = [];
   final List<double> strokeWidths = [];
   final List<Map<String, dynamic>> stamps = [];
-  bool isMandalaMode = false;
+  int designIndex = 0; // 0: अरेबिक मेहंदी, 1: दुल्हन चक्र मेहंदी, 2: कमल मांडला, 3: स्टार रंगोली मांडला, 4: खाली कैनवास
   Color currentColor = const Color(0xFF4E260E);
   double brushSize = 4.0;
   String selectedStamp = '🌸';
+
+  final List<String> designNames = [
+    '🌿 अरेबिक मेहंदी',
+    '👰 दुल्हन चक्र मेहंदी',
+    '🪷 कमल मांडला',
+    '✨ स्टार रंगोली',
+    '🎨 खाली कैनवास',
+  ];
 
   final List<Color> palette = [
     const Color(0xFF4E260E),
@@ -3712,6 +3792,8 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
     const Color(0xFF1565C0),
     const Color(0xFF6A1B9A),
   ];
+
+  bool get isMandalaMode => designIndex == 2 || designIndex == 3 || designIndex == 4;
 
   Future<void> _saveOrShareArt({bool shareNow = false}) async {
     try {
@@ -3725,21 +3807,17 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
       final tempFile = File('${tempDir.path}/Sakhi_Art_${DateTime.now().millisecondsSinceEpoch}.png');
       await tempFile.writeAsBytes(bytes);
 
-      if (shareNow) {
-        await Share.shareXFiles([XFile(tempFile.path)], text: '🎨 मेरी बनाई हुई मेहंदी / मांडला आर्ट (SheCare Sakhi App)');
-      } else {
+      if (!shareNow) {
         try {
-          final dlDir = Directory('/storage/emulated/0/Download');
-          if (!await dlDir.exists()) await dlDir.create(recursive: true);
-          final savedPath = '${dlDir.path}/SheCare_Art_${DateTime.now().millisecondsSinceEpoch}.png';
-          await tempFile.copy(savedPath);
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('✅ आपकी आर्ट फ़ोन के Download फ़ोल्डर में सेव हो गई!')));
-          }
-        } catch (_) {
-          await Share.shareXFiles([XFile(tempFile.path)], text: '🎨 SheCare Sakhi Art');
-        }
+          final picDir = Directory('/storage/emulated/0/Pictures/SheCareSakhi');
+          if (!await picDir.exists()) await picDir.create(recursive: true);
+          await tempFile.copy('${picDir.path}/Art_${DateTime.now().millisecondsSinceEpoch}.png');
+        } catch (_) {}
       }
+      await Share.shareXFiles(
+        [XFile(tempFile.path)],
+        text: shareNow ? '🎨 मेरी बनाई हुई मेहंदी / मांडला आर्ट (SheCare Sakhi)' : '📥 गैलरी में सेव करने के लिए Save to Photos / Gallery चुनें',
+      );
     } catch (_) {}
   }
 
@@ -3753,7 +3831,6 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.undo),
-            tooltip: 'पिछला मिटाएं',
             onPressed: () {
               setState(() {
                 if (strokes.isNotEmpty) {
@@ -3768,7 +3845,6 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
-            tooltip: 'साफ़ करें',
             onPressed: () => setState(() {
               strokes.clear();
               strokeColors.clear();
@@ -3780,31 +3856,30 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
       ),
       body: Column(
         children: [
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
-              children: [
-                Expanded(
+              children: List.generate(designNames.length, (i) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: const Center(child: Text('🌿 हथेली मेहंदी', style: TextStyle(fontWeight: FontWeight.bold))),
-                    selected: !isMandalaMode,
-                    selectedColor: Colors.brown.shade200,
-                    onSelected: (_) => setState(() => isMandalaMode = false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(child: Text('🕉️ 8-तरफ़ा मांडला', style: TextStyle(fontWeight: FontWeight.bold))),
-                    selected: isMandalaMode,
+                    label: Text(designNames[i], style: const TextStyle(fontWeight: FontWeight.bold)),
+                    selected: designIndex == i,
                     selectedColor: Colors.purple.shade200,
-                    onSelected: (_) => setState(() => isMandalaMode = true),
+                    onSelected: (_) => setState(() {
+                      designIndex = i;
+                      strokes.clear();
+                      strokeColors.clear();
+                      strokeWidths.clear();
+                      stamps.clear();
+                    }),
                   ),
-                ),
-              ],
+                );
+              }),
             ),
           ),
-          Expanded(
+                    Expanded(
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
@@ -3817,11 +3892,7 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
                 child: RepaintBoundary(
                   key: _canvasKey,
                   child: GestureDetector(
-                    onTapUp: (d) {
-                      setState(() {
-                        stamps.add({'pos': d.localPosition, 'emoji': selectedStamp});
-                      });
-                    },
+                    onTapUp: (d) => setState(() => stamps.add({'pos': d.localPosition, 'emoji': selectedStamp})),
                     onPanStart: (d) {
                       setState(() {
                         strokes.add([d.localPosition]);
@@ -3829,18 +3900,14 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
                         strokeWidths.add(brushSize);
                       });
                     },
-                    onPanUpdate: (d) {
-                      setState(() {
-                        strokes.last.add(d.localPosition);
-                      });
-                    },
+                    onPanUpdate: (d) => setState(() => strokes.last.add(d.localPosition)),
                     child: CustomPaint(
                       painter: _ArtCanvasPainter(
                         strokes: strokes,
                         colors: strokeColors,
                         widths: strokeWidths,
                         stamps: stamps,
-                        isMandala: isMandalaMode,
+                        designIndex: designIndex,
                       ),
                       child: Container(),
                     ),
@@ -3849,7 +3916,7 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
               ),
             ),
           ),
-                    Padding(
+          Padding(
             padding: const EdgeInsets.all(10),
             child: Column(
               children: [
@@ -3882,10 +3949,7 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
                           child: Container(
                             margin: const EdgeInsets.only(left: 4),
                             padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: sel ? Colors.purple.shade100 : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                            decoration: BoxDecoration(color: sel ? Colors.purple.shade100 : Colors.transparent, borderRadius: BorderRadius.circular(8)),
                             child: Text(em, style: const TextStyle(fontSize: 20)),
                           ),
                         );
@@ -3901,7 +3965,7 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                         onPressed: () => _saveOrShareArt(shareNow: false),
                         icon: const Icon(Icons.download),
-                        label: const Text('📥 फ़ोन में सेव'),
+                        label: const Text('📥 गैलरी में सेव'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -3923,53 +3987,98 @@ class _MehndiMandalaPageState extends State<MehndiMandalaPage> {
     );
   }
 }
-
 class _ArtCanvasPainter extends CustomPainter {
   final List<List<Offset>> strokes;
   final List<Color> colors;
   final List<double> widths;
   final List<Map<String, dynamic>> stamps;
-  final bool isMandala;
+  final int designIndex;
 
-  _ArtCanvasPainter({required this.strokes, required this.colors, required this.widths, required this.stamps, required this.isMandala});
+  _ArtCanvasPainter({required this.strokes, required this.colors, required this.widths, required this.stamps, required this.designIndex});
+
+  void _drawHandOutline(Canvas canvas, Size size, Offset center) {
+    final handPaint = Paint()
+      ..color = Colors.brown.withOpacity(0.28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+    final palm = Path()
+      ..moveTo(center.dx - 55, size.height - 20)
+      ..lineTo(center.dx - 65, center.dy + 20)
+      ..quadraticBezierTo(center.dx - 115, center.dy - 10, center.dx - 95, center.dy - 30)
+      ..quadraticBezierTo(center.dx - 75, center.dy - 15, center.dx - 58, center.dy - 15)
+      ..lineTo(center.dx - 62, center.dy - 115)
+      ..quadraticBezierTo(center.dx - 48, center.dy - 130, center.dx - 38, center.dy - 115)
+      ..lineTo(center.dx - 32, center.dy - 35)
+      ..lineTo(center.dx - 24, center.dy - 135)
+      ..quadraticBezierTo(center.dx - 10, center.dy - 150, center.dx, center.dy - 135)
+      ..lineTo(center.dx + 4, center.dy - 35)
+      ..lineTo(center.dx + 14, center.dy - 125)
+      ..quadraticBezierTo(center.dx + 28, center.dy - 140, center.dx + 38, center.dy - 125)
+      ..lineTo(center.dx + 36, center.dy - 30)
+      ..lineTo(center.dx + 50, center.dy - 100)
+      ..quadraticBezierTo(center.dx + 64, center.dy - 112, center.dx + 72, center.dy - 96)
+      ..lineTo(center.dx + 62, center.dy + 20)
+      ..lineTo(center.dx + 52, size.height - 20);
+    canvas.drawPath(palm, handPaint);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    if (!isMandala) {
-      final handPaint = Paint()
-        ..color = Colors.brown.withOpacity(0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3;
-      final palm = Path()
-        ..moveTo(center.dx - 55, size.height - 20)
-        ..lineTo(center.dx - 65, center.dy + 20)
-        ..quadraticBezierTo(center.dx - 115, center.dy - 10, center.dx - 95, center.dy - 30)
-        ..quadraticBezierTo(center.dx - 75, center.dy - 15, center.dx - 58, center.dy - 15)
-        ..lineTo(center.dx - 62, center.dy - 115)
-        ..quadraticBezierTo(center.dx - 48, center.dy - 130, center.dx - 38, center.dy - 115)
-        ..lineTo(center.dx - 32, center.dy - 35)
-        ..lineTo(center.dx - 24, center.dy - 135)
-        ..quadraticBezierTo(center.dx - 10, center.dy - 150, center.dx, center.dy - 135)
-        ..lineTo(center.dx + 4, center.dy - 35)
-        ..lineTo(center.dx + 14, center.dy - 125)
-        ..quadraticBezierTo(center.dx + 28, center.dy - 140, center.dx + 38, center.dy - 125)
-        ..lineTo(center.dx + 36, center.dy - 30)
-        ..lineTo(center.dx + 50, center.dy - 100)
-        ..quadraticBezierTo(center.dx + 64, center.dy - 112, center.dx + 72, center.dy - 96)
-        ..lineTo(center.dx + 62, center.dy + 20)
-        ..lineTo(center.dx + 52, size.height - 20);
-      canvas.drawPath(palm, handPaint);
+    final tplPaint = Paint()
+      ..color = (designIndex <= 1 ? Colors.brown : Colors.purple).withOpacity(0.24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    if (designIndex == 0 || designIndex == 1) {
+      _drawHandOutline(canvas, size, center);
+      if (designIndex == 0) {
+        // अरेबिक मेहंदी बेल टेम्पलेट
+        final vine = Path()
+          ..moveTo(center.dx - 35, size.height - 30)
+          ..quadraticBezierTo(center.dx + 25, center.dy + 30, center.dx - 15, center.dy - 15)
+          ..quadraticBezierTo(center.dx - 40, center.dy - 50, center.dx - 12, center.dy - 120);
+        canvas.drawPath(vine, tplPaint);
+        canvas.drawCircle(Offset(center.dx + 5, center.dy + 20), 18, tplPaint);
+      } else {
+        // दुल्हन चक्र मेहंदी टेम्पलेट
+        for (final r in [16.0, 32.0, 48.0]) {
+          canvas.drawCircle(Offset(center.dx, center.dy + 15), r, tplPaint);
+        }
+      }
+    } else if (designIndex == 2) {
+      // कमल मांडला टेम्पलेट
+      for (final r in [35.0, 75.0, 115.0, 150.0]) {
+        canvas.drawCircle(center, r, tplPaint);
+      }
+      for (int i = 0; i < 12; i++) {
+        final a = (2 * math.pi / 12) * i;
+        final p1 = Offset(center.dx + 35 * math.cos(a), center.dy + 35 * math.sin(a));
+        final p2 = Offset(center.dx + 115 * math.cos(a + 0.26), center.dy + 115 * math.sin(a + 0.26));
+        final p3 = Offset(center.dx + 35 * math.cos(a + 0.52), center.dy + 35 * math.sin(a + 0.52));
+        final petal = Path()..moveTo(p1.dx, p1.dy)..quadraticBezierTo(p2.dx, p2.dy, p3.dx, p3.dy);
+        canvas.drawPath(petal, tplPaint);
+      }
+    } else if (designIndex == 3) {
+      // स्टार रंगोली मांडला टेम्पलेट
+      for (final r in [45.0, 95.0, 145.0]) {
+        canvas.drawCircle(center, r, tplPaint);
+      }
+      for (int i = 0; i < 8; i++) {
+        final a = (2 * math.pi / 8) * i;
+        final tip = Offset(center.dx + 145 * math.cos(a), center.dy + 145 * math.sin(a));
+        canvas.drawLine(center, tip, tplPaint);
+        final nextA = a + math.pi / 4;
+        final nextTip = Offset(center.dx + 95 * math.cos(nextA), center.dy + 95 * math.sin(nextA));
+        canvas.drawLine(tip, nextTip, tplPaint);
+      }
     } else {
-      final guidePaint = Paint()
-        ..color = Colors.purple.withOpacity(0.14)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2;
-      for (final r in [40.0, 80.0, 120.0, 155.0]) {
-        canvas.drawCircle(center, r, guidePaint);
+      for (final r in [45.0, 95.0, 145.0]) {
+        canvas.drawCircle(center, r, tplPaint);
       }
     }
 
+    final isMandala = designIndex >= 2;
     for (int s = 0; s < strokes.length; s++) {
       final pts = strokes[s];
       final p = Paint()
@@ -3980,9 +4089,7 @@ class _ArtCanvasPainter extends CustomPainter {
       for (int k = 0; k < symCount; k++) {
         final angle = (2 * math.pi / symCount) * k;
         for (int i = 0; i < pts.length - 1; i++) {
-          final p1 = _rotate(pts[i], center, angle);
-          final p2 = _rotate(pts[i + 1], center, angle);
-          canvas.drawLine(p1, p2, p);
+          canvas.drawLine(_rotate(pts[i], center, angle), _rotate(pts[i + 1], center, angle), p);
         }
       }
     }
@@ -3994,10 +4101,7 @@ class _ArtCanvasPainter extends CustomPainter {
       for (int k = 0; k < symCount; k++) {
         final angle = (2 * math.pi / symCount) * k;
         final rp = _rotate(pos, center, angle);
-        final tp = TextPainter(
-          text: TextSpan(text: em, style: const TextStyle(fontSize: 24)),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final tp = TextPainter(text: TextSpan(text: em, style: const TextStyle(fontSize: 24)), textDirection: TextDirection.ltr)..layout();
         tp.paint(canvas, Offset(rp.dx - tp.width / 2, rp.dy - tp.height / 2));
       }
     }
@@ -4013,5 +4117,4 @@ class _ArtCanvasPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
-         
-      
+
