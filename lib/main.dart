@@ -1161,56 +1161,83 @@ class _AlarmPageState extends State<AlarmPage> {
     await prefs.setString('saved_permanent_alarms', jsonEncode(alarms));
   }
 
-  Future<void> _scheduleDailyAlarm(int id, String task, int hour, int minute) async {
-    final androidImpl = flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidImpl?.requestNotificationsPermission();
-    await androidImpl?.requestExactAlarmsPermission();
+  Future<void> _scheduleDailyAlarm(int id, String task, int hour, int minute, {bool testNow = false}) async {
+    try {
+      final androidImpl = flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await androidImpl?.requestNotificationsPermission();
+      await androidImpl?.requestExactAlarmsPermission();
 
-    final now = DateTime.now();
-    var scheduled = DateTime(now.year, now.month, now.day, hour, minute);
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    final tzDate = tz.TZDateTime.from(scheduled, tz.local);
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduled = testNow
+          ? now.add(const Duration(seconds: 5))
+          : tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      if (!testNow && scheduled.isBefore(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
 
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'shecare_daily_alarm_ring_v2',
-      'SheCare Sakhi Daily Alarm',
-      channelDescription: 'Daily persistent alarm with ring sound',
-      importance: Importance.max,
-      priority: Priority.max,
-      playSound: true,
-      enableVibration: true,
-      fullScreenIntent: true,
-      audioAttributesUsage: AudioAttributesUsage.alarm,
-      category: AndroidNotificationCategory.alarm,
-    );
+      final androidDetails = AndroidNotificationDetails(
+        'shecare_loud_alarm_v3',
+        'SheCare Sakhi Loud Alarm',
+        channelDescription: 'Loud ringing alarm for SheCare Sakhi',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+        enableVibration: true,
+        fullScreenIntent: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
+        additionalFlags: Int32List.fromList(<int>[4]),
+      );
 
-    await flutterLocalNotificationsPlugin.zonedSchedule(
-      id,
-      '⏰ SheCare Sakhi अलार्म!',
-      task,
-      tzDate,
-      const NotificationDetails(android: androidDetails),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
-      payload: 'alarm_page',
-    );
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id,
+        '⏰ SheCare Sakhi अलार्म!',
+        task,
+        scheduled,
+        NotificationDetails(android: androidDetails),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: testNow ? null : DateTimeComponents.time,
+        payload: 'alarm_page',
+      );
+    } catch (_) {}
   }
 
   Future<void> _deleteAlarm(int index) async {
-    final id = alarms[index]['id'] as int;
-    await flutterLocalNotificationsPlugin.cancel(id);
+    if (index < 0 || index >= alarms.length) return;
+    final int id = (alarms[index]['id'] ?? 0) as int;
     setState(() => alarms.removeAt(index));
     await _saveAlarms();
+    try {
+      await flutterLocalNotificationsPlugin.cancel(id);
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🗑️ अलार्म हटा दिया गया!')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('⏰ Daily Alarm & Reminder'), backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white),
+      appBar: AppBar(
+        title: const Text('⏰ Daily Alarm & Reminder'),
+        backgroundColor: Colors.amber.shade800,
+        foregroundColor: Colors.white,
+        actions: [
+          TextButton.icon(
+            onPressed: () async {
+              await _scheduleDailyAlarm(99999, '🔔 टेस्ट अलार्म घंटी बिल्कुल सही बज रही है!', 0, 0, testNow: true);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('⏳ 5 सेकंड में टेस्ट अलार्म की तेज़ घंटी बजेगी...')));
+              }
+            },
+            icon: const Icon(Icons.notifications_active, color: Colors.white),
+            label: const Text('टेस्ट घंटी', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1222,7 +1249,7 @@ class _AlarmPageState extends State<AlarmPage> {
                 child: Column(
                   children: [
                     TextField(
-                      controller: _taskCtrl,
+                      controller: taskCtrl,
                       decoration: const InputDecoration(labelText: 'रिमाइंडर लिखें (दवाई, पूजा, योग...)', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 10),
@@ -1240,7 +1267,7 @@ class _AlarmPageState extends State<AlarmPage> {
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800, foregroundColor: Colors.white),
                           onPressed: () async {
-                            final task = _taskCtrl.text.trim();
+                            final task = taskCtrl.text.trim();
                             if (task.isEmpty) return;
                             final id = DateTime.now().millisecondsSinceEpoch.remainder(100000);
                             final timeLabel = selectedTime.format(context);
@@ -1252,13 +1279,13 @@ class _AlarmPageState extends State<AlarmPage> {
                                 'hour': selectedTime.hour,
                                 'minute': selectedTime.minute,
                               });
-                              _taskCtrl.clear();
+                              taskCtrl.clear();
                             });
                             await _saveAlarms();
                             await _scheduleDailyAlarm(id, task, selectedTime.hour, selectedTime.minute);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('🔔 रोज़ $timeLabel बजे के लिए अलार्म परमानेंट सेव हो गया!')),
+                                SnackBar(backgroundColor: Colors.green, content: Text('🔔 रोज़ $timeLabel बजे के लिए तेज़ अलार्म सेव हो गया!')),
                               );
                             }
                           },
@@ -1274,7 +1301,7 @@ class _AlarmPageState extends State<AlarmPage> {
             const SizedBox(height: 10),
             Expanded(
               child: alarms.isEmpty
-                  ? const Center(child: Text('अभी कोई अलार्म सेव नहीं है। ऊपर से नया अलार्म जोड़ें! ⏰'))
+                  ? const Center(child: Text('अभी कोई अलार्म सेट नहीं है। ऊपर से नया अलार्म जोड़ें! ⏰'))
                   : ListView.builder(
                       itemCount: alarms.length,
                       itemBuilder: (c, i) => Card(
@@ -1296,7 +1323,7 @@ class _AlarmPageState extends State<AlarmPage> {
     );
   }
 }
-  
+
 
 
 class BMIPage extends StatefulWidget {
