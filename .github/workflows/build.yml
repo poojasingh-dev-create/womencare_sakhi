@@ -12,6 +12,7 @@ jobs:
       - run: flutter pub get
       - run: flutter pub add audioplayers
       - run: flutter pub add permission_handler
+      - run: flutter pub add gal
         
       
       - run: sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" ~/.pub-cache/hosted/pub.dev/flutter_inappwebview_android-*/android/build.gradle || true
