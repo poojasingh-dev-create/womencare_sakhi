@@ -811,12 +811,10 @@ _loadLiveQuotes();
                       SakhiAdManager.showInterstitialOccasionally();
                       Navigator.push(context, MaterialPageRoute(builder: (_) => item['page']));
                     },
-
-                            );
-                          },
-                              ),
-                        ),
-                
+                  ),
+                );
+              },
+                        
                              const SizedBox(height: 16),
               const Align(
                 alignment: Alignment.centerLeft,
@@ -1462,7 +1460,7 @@ class _AlarmPageState extends State<AlarmPage> {
         task,
         scheduled,
         NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: testNow ? null : DateTimeComponents.time,
         payload: 'alarm_page',
@@ -2113,7 +2111,7 @@ class _WaterPageState extends State<WaterPage> {
           'अपनी सेहत और ताज़गी के लिए 1 गिलास पानी पिएं - टच करके वाटर पेज खोलें ✅',
           tz.TZDateTime.from(target, tz.local),
           details,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: DateTimeComponents.time,
           payload: 'water_tracker',
