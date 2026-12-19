@@ -2347,6 +2347,8 @@ class _GroceryPageState extends State<GroceryPage> {
 
   Future<void> _toggleMic() async {
     if (!isListening) {
+            await Permission.microphone.request();
+      
       final ok = await _speech.initialize(onError: (_) => setState(() => isListening = false));
       if (ok) {
         setState(() => isListening = true);
@@ -2549,6 +2551,8 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
 
   Future<void> _toggleMic() async {
     if (!isListening) {
+            await Permission.microphone.request();
+    
       bool ok = await _speech.initialize(onError: (_) => setState(() => isListening = false));
       if (ok) {
         setState(() => isListening = true);
