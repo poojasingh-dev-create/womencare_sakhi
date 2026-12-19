@@ -59,6 +59,62 @@ Future<void> main() async {
 
     },
   );
+    Timer.periodic(const Duration(seconds: 20), (_) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final minuteStamp = '${now.year}-${now.month}-${now.day}_${now.hour}:${now.minute}';
+      if (prefs.getString('last_fired_minute') == minuteStamp) return;
+
+      final rawAlarms = prefs.getString('saved_permanent_alarms');
+      if (rawAlarms != null) {
+        final list = jsonDecode(rawAlarms) as List;
+        for (final a in list) {
+          if (a['hour'] == now.hour && a['minute'] == now.minute) {
+            await prefs.setString('last_fired_minute', minuteStamp);
+            const details = NotificationDetails(
+              android: AndroidNotificationDetails(
+                'shecare_alarm_live_v8',
+                'SheCare Alarm',
+                importance: Importance.max,
+                priority: Priority.max,
+                playSound: true,
+                enableVibration: true,
+              ),
+            );
+            await flutterLocalNotificationsPlugin.show(
+              (a['id'] ?? 101) as int,
+              '⏰ SheCare Sakhi अलार्म!',
+              (a['task'] ?? 'आपका अलार्म समय हो गया है!').toString(),
+              details,
+            );
+            break;
+          }
+        }
+      }
+
+      if ((prefs.getBool('water_reminder_on') ?? false) && now.minute == 0 && now.hour >= 8 && now.hour <= 21) {
+        await prefs.setString('last_fired_minute', minuteStamp);
+        const wDetails = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'shecare_water_live_v8',
+            'SheCare Water Reminder',
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            enableVibration: true,
+          ),
+        );
+        await flutterLocalNotificationsPlugin.show(
+          88008,
+          '💧 पानी पीने का समय हो गया है!',
+          'सखी, सेहत और ताज़गी के लिए 1 गिलास पानी पिएं 💧',
+          wDetails,
+        );
+      }
+    } catch (_) {}
+  });
+  
   runApp(const SheCareApp());
 }
 Future<void> schedule24HourReminder(int id, String title, String body) async {
@@ -1328,34 +1384,7 @@ class _AlarmPageState extends State<AlarmPage> {
         title: const Text('⏰ Daily Alarm & Reminder'),
         backgroundColor: Colors.amber.shade800,
         foregroundColor: Colors.white,
-        actions: [
-                    TextButton.icon(
-            onPressed: () async {
-              final androidImpl = flutterLocalNotificationsPlugin
-                  .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-              await androidImpl?.requestNotificationsPermission();
-              const details = NotificationDetails(
-                android: AndroidNotificationDetails(
-                  'shecare_instant_alarm_v6',
-                  'SheCare Instant Alarm',
-                  importance: Importance.max,
-                  priority: Priority.max,
-                  playSound: true,
-                  enableVibration: true,
-                ),
-              );
-              await flutterLocalNotificationsPlugin.show(
-                99999,
-                '⏰ SheCare Sakhi अलार्म!',
-                '🔔 आपकी अलार्म घंटी और नोटिफिकेशन बिल्कुल सही काम कर रहा है!',
-                details,
-              );
-            },
-            icon: const Icon(Icons.notifications_active, color: Colors.white),
-            label: const Text('टेस्ट घंटी', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-
-        ],
+        
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -3281,86 +3310,38 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
               ),
               child: Column(
                 children: [
-                  SizedBox(
-                    height: 240,
+                                    Container(
+                    height: 210,
                     width: double.infinity,
-                    child: Stack(
-                      alignment: Alignment.center,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.15), blurRadius: 12)],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Positioned(top: 4, right: 12, child: Text('☀️', style: TextStyle(fontSize: 36))),
-                        AnimatedBuilder(
-                          animation: _swayCtrl,
-                          builder: (_, child) => Positioned(
-                            top: 24 + (_swayCtrl.value * 14),
-                            left: 18 + (_swayCtrl.value * 26),
-                            child: child!,
-                          ),
-                          child: const Text('🦋', style: TextStyle(fontSize: 26)),
+                        Text(
+                          stageIcons[stage],
+                          style: const TextStyle(fontSize: 84),
                         ),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          child: Container(
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade700,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text('🌱  🌿  🍀  🌱  🌿  🍀  🌱', style: TextStyle(fontSize: 14)),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(20),
                           ),
-                        ),
-                        ScaleTransition(
-                          scale: Tween<double>(begin: 0.95, end: 1.05).animate(_swayCtrl),
                           child: Text(
-                            stageIcons[stage],
-                            style: TextStyle(fontSize: stage == 0 ? 74 : (stage == 1 ? 86 : 122)),
+                            stage == 4 ? '✨ पूर्ण विकसित एवं फलदार ✨' : '🌱 स्वस्थ विकास हो रहा है',
+                            style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                         ),
-                                               if (stage == 4) ...[
-                          Positioned(top: 52, left: 72, child: _fruitTapBtn(0, itemEmoji)),
-                          Positioned(top: 44, right: 72, child: _fruitTapBtn(1, itemEmoji)),
-                          Positioned(top: 96, left: 56, child: _fruitTapBtn(2, itemEmoji)),
-                          Positioned(top: 96, right: 56, child: _fruitTapBtn(3, itemEmoji)),
-                          Positioned(top: 72, child: _fruitTapBtn(4, itemEmoji)),
-                          Positioned(
-                            bottom: 24,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.brown.shade100,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.brown, width: 1.5),
-                              ),
-                              child: Text('🧺 ${pickedFruits.where((e) => e).length}/5', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                        ],
-                        if (isWatering)
-                          AnimatedBuilder(
-                            animation: _waterCtrl,
-                            builder: (_, __) => Positioned(
-                              top: 10,
-                              left: 26,
-                              child: Column(
-                                children: [
-                                  Transform.rotate(
-                                    angle: -0.45,
-                                    child: const Text('🚿', style: TextStyle(fontSize: 46)),
-                                  ),
-                                  Transform.translate(
-                                    offset: Offset(22, _waterCtrl.value * 55),
-                                    child: const Text('💧💧\n💧💧💧', style: TextStyle(fontSize: 20)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
+
                   const SizedBox(height: 10),
                   Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
@@ -3371,20 +3352,21 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
               ),
             ),
             const SizedBox(height: 16),
-            if (stage >= 4)
+                        if (stage >= 4)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: allPicked ? Colors.orange : Colors.green.shade700,
+                  backgroundColor: Colors.orange,
                   foregroundColor: Colors.white,
                   minimumSize: const Size(double.infinity, 50),
                 ),
-                onPressed: allPicked ? _harvestAndNext : null,
+                onPressed: _harvestAndNext,
                 icon: const Icon(Icons.celebration),
-                label: Text(
-                  allPicked ? '🎉 पूरी डलिया भर गई! अब नया बीज लगाएं 🌱' : '👆 ऊपर पेड़ से सभी 5 ${cur['itemName']} डलिया में तोड़ें',
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                label: const Text(
+                  '🎉 फसल/फूल सहेजें और नया पौधा लगाएं 🌱',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               )
+
             else ...[
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: canDailyWater ? Colors.green : Colors.grey, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
