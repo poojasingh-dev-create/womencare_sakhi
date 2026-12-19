@@ -814,7 +814,7 @@ _loadLiveQuotes();
                   ),
                 );
               },
-                        
+                ),        
                              const SizedBox(height: 16),
               const Align(
                 alignment: Alignment.centerLeft,
