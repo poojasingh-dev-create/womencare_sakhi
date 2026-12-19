@@ -4481,18 +4481,35 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(d['title']!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
                     ),
-                    trailing: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10)),
-                      onPressed: () => launchUrl(Uri.parse(d['url']!), mode: LaunchMode.externalApplication),
-                      child: const Text('खरीदें'),
+                                      trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.pink.shade700,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: () => launchUrl(Uri.parse(d['url']!), mode: LaunchMode.externalApplication),
+                          child: const Text('खरीदें'),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.share, color: Colors.green),
+                          tooltip: 'WhatsApp पर शेयर करें',
+                          onPressed: () {
+                            final appLink = Uri.https(
+                              ['play', 'google', 'com'].join('.'),
+                              '/store/apps/details',
+                              {'id': 'com.shecare.sakhi.womencare_sakhi'},
+                            ).toString();
+                            Share.share(
+                              '🛍️ सखी स्पेशल महा-डील!\n\n'
+                              '${d['title']} (${d['store']})\n'
+                              '💥 स्पेशल ऑफ़र कीमत: ${d['price']}\n\n'
+                              '👇 यह सस्ती डील देखने और खरीदने के लिए अभी *SheCare Sakhi* ऐप खोलें/डाउनलोड करें:\n'
+                              '$appLink',
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
