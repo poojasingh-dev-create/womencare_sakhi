@@ -51,11 +51,12 @@ Future<void> main() async {
       if (details.payload == 'water_tracker') {
         navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const WaterPage()));
       } else if (details.payload == 'alarm_page') {
-        navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AlarmPage()));
-      }
-            } else if (details.payload == 'deals_page') {
-        navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SakhiDealsPage()));
-      
+                } else if (details.payload == 'alarm_page') {
+          navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AlarmPage()));
+        } else if (details.payload == 'deals_page') {
+          navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SakhiDealsPage()));
+        }
+
     },
   );
   runApp(const SheCareApp());
