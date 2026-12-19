@@ -3074,52 +3074,56 @@ class VirtualGardenPage extends StatefulWidget {
   State<VirtualGardenPage> createState() => _VirtualGardenPageState();
 }
 
-class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTickerProviderStateMixin {
+class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProviderStateMixin {
   int plantIndex = 0;
   int stage = 0;
   int bonusDrops = 0;
   int lastWaterMs = 0;
+  int basketCount = 0;
+  List<bool> pickedFruits = [false, false, false, false, false];
+  bool isWatering = false;
   late AnimationController _swayCtrl;
+  late AnimationController _waterCtrl;
 
   final List<Map<String, dynamic>> plants = [
     {
       'name': '🌹 शाही गुलाब का बाग',
-      'flowerColor': const Color(0xFFFF80AB),
-      'fruitColor': const Color(0xFFD50000),
-      'isRose': true,
+      'itemEmoji': '🌹',
+      'itemName': 'गुलाब',
       'stages': [
         '🪴 मिट्टी के गमले में गुलाब का बीज बोया गया',
         '🌱 मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
-        '🌿 घना हरा गुलाब का पौधा बढ़ रहा है',
+        '🌿 घना हरा गुलाब का पौधा लहलहा रहा है',
         '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
-        '🌹 वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'
+        '🌹 वाह! महकते लाल गुलाबों को टच करके डलिया में तोड़ें!'
       ],
+      'icons': ['🪴', '🌱', '🌿', '🌷', '🌹'],
     },
     {
       'name': '🥭 मीठे आम का पेड़',
-      'flowerColor': const Color(0xFFFFF59D),
-      'fruitColor': const Color(0xFFFFAB00),
-      'isRose': false,
+      'itemEmoji': '🥭',
+      'itemName': 'पके आम',
       'stages': [
         '🪴 मिट्टी में आम की गुठली बोई गई',
         '🌱 नन्हा आम का अंकुर निकल आया!',
-        '🌳 हरा-भरा आम का पेड़ लहलहा रहा है',
-        '🌼 पूरे पेड़ की डालियों पर आम के बौर (फूल) आ गए!',
-        '🥭 वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'
+        '🌳 हरा-भरा आम का पेड़ बढ़ रहा है',
+        '🌼 पूरे पेड़ की डालियों पर आम के बौर आ गए!',
+        '🥭 वाह! रसीले पके आमों को टच करके डलिया में तोड़ें!'
       ],
+      'icons': ['🪴', '🌱', '🌳', '🌼', '🥭'],
     },
     {
       'name': '🍎 कश्मीरी सेब का पेड़',
-      'flowerColor': const Color(0xFFF8BBD0),
-      'fruitColor': const Color(0xFFE53935),
-      'isRose': false,
+      'itemEmoji': '🍎',
+      'itemName': 'लाल सेब',
       'stages': [
         '🪴 मिट्टी में सेब का बीज लगाया गया',
         '🌱 नन्हा सेब का अंकुर उग आया!',
         '🌳 घना हरा सेब का पेड़ बढ़ रहा है',
         '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
-        '🍎 वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'
+        '🍎 वाह! मीठे लाल सेबों को टच करके डलिया में तोड़ें!'
       ],
+      'icons': ['🪴', '🌱', '🌳', '🌸', '🍎'],
     },
   ];
 
@@ -3127,12 +3131,14 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTicker
   void initState() {
     super.initState();
     _swayCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
+    _waterCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
     _load();
   }
 
   @override
   void dispose() {
     _swayCtrl.dispose();
+    _waterCtrl.dispose();
     super.dispose();
   }
 
@@ -3143,6 +3149,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTicker
       stage = p.getInt('vg_stage') ?? 0;
       bonusDrops = p.getInt('vg_bonus') ?? 0;
       lastWaterMs = p.getInt('vg_last_water') ?? 0;
+      basketCount = p.getInt('vg_basket') ?? 0;
     });
   }
 
@@ -3152,6 +3159,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTicker
     await p.setInt('vg_stage', stage);
     await p.setInt('vg_bonus', bonusDrops);
     await p.setInt('vg_last_water', lastWaterMs);
+    await p.setInt('vg_basket', basketCount);
   }
 
   Duration _remainingTime() {
@@ -3162,102 +3170,211 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTicker
   }
 
   Future<void> _waterPlant({bool useBonus = false}) async {
-    if (stage >= 4) return;
+    if (stage >= 4 || isWatering) return;
     if (useBonus) {
       if (bonusDrops <= 0) return;
-      setState(() {
-        bonusDrops--;
-        stage++;
-      });
     } else {
       if (_remainingTime() > Duration.zero) return;
-      setState(() {
+    }
+
+    setState(() => isWatering = true);
+    HapticFeedback.mediumImpact();
+    await _waterCtrl.forward(from: 0);
+
+    setState(() {
+      isWatering = false;
+      if (useBonus) {
+        bonusDrops--;
+      } else {
         lastWaterMs = DateTime.now().millisecondsSinceEpoch;
-        stage++;
-      });
+      }
+      stage++;
+      if (stage == 4) {
+        pickedFruits = [false, false, false, false, false];
+      }
+    });
+    if (!useBonus) {
       await schedule24HourReminder(
         90101,
         '💧 बगीचे में पानी देने का समय!',
         'सखी, आपके प्यारे पौधे को आज की पानी की बूंद देने का समय हो गया है 🌱',
       );
     }
-    HapticFeedback.mediumImpact();
+    await _save();
+  }
+
+  Future<void> _pickFruit(int idx) async {
+    if (pickedFruits[idx]) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      pickedFruits[idx] = true;
+      basketCount++;
+    });
     await _save();
   }
 
   Future<void> _harvestAndNext() async {
     setState(() {
       stage = 0;
+      pickedFruits = [false, false, false, false, false];
       plantIndex = (plantIndex + 1) % plants.length;
     });
     await _save();
   }
-  @override
+    @override
   Widget build(BuildContext context) {
     final cur = plants[plantIndex];
     final stageTexts = List<String>.from(cur['stages']);
+    final stageIcons = List<String>.from(cur['icons']);
+    final itemEmoji = cur['itemEmoji'] as String;
     final rem = _remainingTime();
     final canDailyWater = rem == Duration.zero && stage < 4;
+    final allPicked = pickedFruits.every((e) => e);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('🌳 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('🌳 मेरा सजीव बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text('पौधा ${plantIndex + 1}/${plants.length}: ${cur['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('पौधा ${plantIndex + 1}/3: ${cur['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(12)),
+                  child: Text('🧺 डलिया: $basketCount', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
+                ),
+              ],
+            ),
             const SizedBox(height: 6),
-            Text('बोनस पानी की बूंदें: $bonusDrops 💧', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.blue)),
-            const SizedBox(height: 14),
+            Text('बोनस पानी की बूंदें: $bonusDrops 💧', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const SizedBox(height: 12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [Colors.lightBlue.shade50, Colors.green.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.green, width: 2),
+                gradient: LinearGradient(
+                  colors: [Colors.lightBlue.shade100, Colors.lightGreen.shade100, Colors.green.shade200],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.green.shade600, width: 2),
               ),
               child: Column(
                 children: [
-                  AnimatedBuilder(
-                    animation: _swayCtrl,
-                    builder: (_, __) => SizedBox(
-                      height: 225,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: _RealisticGardenTreePainter(
-                          stage: stage,
-                          sway: (_swayCtrl.value - 0.5) * 6,
-                          flowerColor: cur['flowerColor'] as Color,
-                          fruitColor: cur['fruitColor'] as Color,
-                          isRose: cur['isRose'] as bool,
+                  SizedBox(
+                    height: 240,
+                    width: double.infinity,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Positioned(top: 4, right: 12, child: Text('☀️', style: TextStyle(fontSize: 36))),
+                        AnimatedBuilder(
+                          animation: _swayCtrl,
+                          builder: (_, child) => Positioned(
+                            top: 24 + (_swayCtrl.value * 14),
+                            left: 18 + (_swayCtrl.value * 26),
+                            child: child!,
+                          ),
+                          child: const Text('🦋', style: TextStyle(fontSize: 26)),
                         ),
-                      ),
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade700,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Text('🌱  🌿  🍀  🌱  🌿  🍀  🌱', style: TextStyle(fontSize: 14)),
+                          ),
+                        ),
+                        ScaleTransition(
+                          scale: Tween<double>(begin: 0.95, end: 1.05).animate(_swayCtrl),
+                          child: Text(
+                            stageIcons[stage],
+                            style: TextStyle(fontSize: stage == 0 ? 74 : (stage == 1 ? 86 : 122)),
+                          ),
+                        ),
+                                               if (stage == 4) ...[
+                          Positioned(top: 52, left: 72, child: _fruitTapBtn(0, itemEmoji)),
+                          Positioned(top: 44, right: 72, child: _fruitTapBtn(1, itemEmoji)),
+                          Positioned(top: 96, left: 56, child: _fruitTapBtn(2, itemEmoji)),
+                          Positioned(top: 96, right: 56, child: _fruitTapBtn(3, itemEmoji)),
+                          Positioned(top: 72, child: _fruitTapBtn(4, itemEmoji)),
+                          Positioned(
+                            bottom: 24,
+                            right: 12,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.brown.shade100,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.brown, width: 1.5),
+                              ),
+                              child: Text('🧺 ${pickedFruits.where((e) => e).length}/5', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                            ),
+                          ),
+                        ],
+                        if (isWatering)
+                          AnimatedBuilder(
+                            animation: _waterCtrl,
+                            builder: (_, __) => Positioned(
+                              top: 10,
+                              left: 26,
+                              child: Column(
+                                children: [
+                                  Transform.rotate(
+                                    angle: -0.45,
+                                    child: const Text('🚿', style: TextStyle(fontSize: 46)),
+                                  ),
+                                  Transform.translate(
+                                    offset: Offset(22, _waterCtrl.value * 55),
+                                    child: const Text('💧💧\n💧💧💧', style: TextStyle(fontSize: 20)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
+                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
                   LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
                   const SizedBox(height: 6),
                   Text('विकास चरण: ${stage + 1} / 5', style: const TextStyle(color: Colors.black54)),
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             if (stage >= 4)
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
-                onPressed: _harvestAndNext,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: allPicked ? Colors.orange : Colors.green.shade700,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 50),
+                ),
+                onPressed: allPicked ? _harvestAndNext : null,
                 icon: const Icon(Icons.celebration),
-                label: const Text('🎉 फल/फूल तोड़ें और नया बीज लगाएं 🌱', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                label: Text(
+                  allPicked ? '🎉 पूरी डलिया भर गई! अब नया बीज लगाएं 🌱' : '👆 ऊपर पेड़ से सभी 5 ${cur['itemName']} डलिया में तोड़ें',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
               )
             else ...[
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: canDailyWater ? Colors.green : Colors.grey, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
                 onPressed: canDailyWater ? () => _waterPlant(useBonus: false) : null,
                 icon: const Icon(Icons.water_drop),
-                label: Text(canDailyWater ? '💧 आज का पानी दें (अगला चरण)' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
+                label: Text(canDailyWater ? '🚿 हजारे से आज का पानी दें' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
               ),
               const SizedBox(height: 10),
               if (bonusDrops > 0)
@@ -3284,143 +3401,29 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTicker
       ),
     );
   }
-}
-class _RealisticGardenTreePainter extends CustomPainter {
-  final int stage;
-  final double sway;
-  final Color flowerColor;
-  final Color fruitColor;
-  final bool isRose;
 
-  _RealisticGardenTreePainter({
-    required this.stage,
-    required this.sway,
-    required this.flowerColor,
-    required this.fruitColor,
-    required this.isRose,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final bottomY = size.height - 12;
-
-    // 1. सूरज व मिट्टी का गमला
-    canvas.drawCircle(Offset(size.width - 38, 34), 18, Paint()..color = Colors.amber.withOpacity(0.45));
-    final potPaint = Paint()..color = const Color(0xFFB85D3B);
-    final potRimPaint = Paint()..color = const Color(0xFF9C4727);
-    final potPath = Path()
-      ..moveTo(cx - 46, bottomY - 46)
-      ..lineTo(cx + 46, bottomY - 46)
-      ..lineTo(cx + 34, bottomY)
-      ..lineTo(cx - 34, bottomY)
-      ..close();
-    canvas.drawPath(potPath, potPaint);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(cx - 50, bottomY - 54, 100, 11), const Radius.circular(5)),
-      potRimPaint,
+  Widget _fruitTapBtn(int idx, String emoji) {
+    if (pickedFruits[idx]) return const SizedBox.shrink();
+    return GestureDetector(
+      onTap: () => _pickFruit(idx),
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.9, end: 1.15).animate(_swayCtrl),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.75),
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: Colors.amber.withOpacity(0.6), blurRadius: 8)],
+          ),
+          child: Text(emoji, style: const TextStyle(fontSize: 30)),
+        ),
+      ),
     );
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(cx, bottomY - 53), width: 90, height: 10),
-      Paint()..color = const Color(0xFF4E342E),
-    );
-
-    if (stage == 0) {
-      // बीज का चरण
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx, bottomY - 55), width: 14, height: 9),
-        Paint()..color = const Color(0xFFD7CCC8),
-      );
-      return;
-    }
-
-    if (stage == 1) {
-      // नन्हा अंकुर
-      final stem = Path()
-        ..moveTo(cx, bottomY - 54)
-        ..quadraticBezierTo(cx + sway * 0.5, bottomY - 76, cx + sway, bottomY - 94);
-      canvas.drawPath(
-        stem,
-        Paint()
-          ..color = const Color(0xFF43A047)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx - 11 + sway, bottomY - 88), width: 22, height: 11),
-        Paint()..color = const Color(0xFF66BB6A),
-      );
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx + 11 + sway, bottomY - 92), width: 22, height: 11),
-        Paint()..color = const Color(0xFF4CAF50),
-      );
-      return;
-    }
-
-    // चरण 2, 3, 4: घना पेड़/पौधा
-    final trunkTopY = bottomY - 115;
-    final trunk = Path()
-      ..moveTo(cx - 11, bottomY - 52)
-      ..quadraticBezierTo(cx - 5 + sway * 0.3, bottomY - 84, cx - 4 + sway * 0.7, trunkTopY)
-      ..lineTo(cx + 4 + sway * 0.7, trunkTopY)
-      ..quadraticBezierTo(cx + 5 + sway * 0.3, bottomY - 84, cx + 11, bottomY - 52)
-      ..close();
-    canvas.drawPath(trunk, Paint()..color = const Color(0xFF6D4C41));
-       final scale = stage == 2 ? 0.85 : 1.05;
-    final treeCx = cx + sway;
-    final canopyY = trunkTopY - 22;
-
-    // घनी हरी पत्तियों का ताज (Canopy)
-    canvas.drawCircle(Offset(treeCx - 38 * scale, canopyY + 12), 34 * scale, Paint()..color = const Color(0xFF2E7D32));
-    canvas.drawCircle(Offset(treeCx + 38 * scale, canopyY + 12), 34 * scale, Paint()..color = const Color(0xFF2E7D32));
-    canvas.drawCircle(Offset(treeCx, canopyY - 22 * scale), 38 * scale, Paint()..color = const Color(0xFF388E3C));
-    canvas.drawCircle(Offset(treeCx - 24 * scale, canopyY - 4), 32 * scale, Paint()..color = const Color(0xFF43A047));
-    canvas.drawCircle(Offset(treeCx + 24 * scale, canopyY - 4), 32 * scale, Paint()..color = const Color(0xFF43A047));
-    canvas.drawCircle(Offset(treeCx, canopyY + 8), 35 * scale, Paint()..color = const Color(0xFF4CAF50));
-
-    // चरण 3 और 4: पूरे पेड़ पर ढेर सारे फूल या रसीले फल
-    if (stage >= 3) {
-      final spots = [
-        Offset(treeCx - 42, canopyY + 8),
-        Offset(treeCx - 28, canopyY - 22),
-        Offset(treeCx, canopyY - 36),
-        Offset(treeCx + 28, canopyY - 22),
-        Offset(treeCx + 42, canopyY + 8),
-        Offset(treeCx - 20, canopyY + 18),
-        Offset(treeCx, canopyY - 4),
-        Offset(treeCx + 20, canopyY + 18),
-        Offset(treeCx - 34, canopyY - 6),
-        Offset(treeCx + 34, canopyY - 6),
-        Offset(treeCx - 12, canopyY - 26),
-        Offset(treeCx + 12, canopyY - 26),
-      ];
-      for (final pt in spots) {
-        if (stage == 3) {
-          // खिले हुए फूल
-          canvas.drawCircle(pt, 7.5, Paint()..color = flowerColor);
-          canvas.drawCircle(pt, 3.0, Paint()..color = Colors.amber);
-        } else {
-          // चरण 4: ढेर सारे रसीले फल या गुलाब
-          if (isRose) {
-            canvas.drawCircle(pt, 9.0, Paint()..color = fruitColor);
-            canvas.drawCircle(pt, 5.5, Paint()..color = const Color(0xFFFF5252));
-            canvas.drawCircle(pt, 2.5, Paint()..color = const Color(0xFFFFCDD2));
-          } else {
-            canvas.drawOval(
-              Rect.fromCenter(center: pt, width: 14, height: 17),
-              Paint()..color = fruitColor,
-            );
-            canvas.drawCircle(Offset(pt.dx - 2.5, pt.dy - 3), 2.2, Paint()..color = Colors.white.withOpacity(0.55));
-          }
-        }
-      }
-    }
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
+
+
+    
 
          
 class GlowJourneyPage extends StatefulWidget {
