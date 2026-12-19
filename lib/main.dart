@@ -1,3 +1,4 @@
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:gal/gal.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -114,6 +115,7 @@ Future<void> main() async {
       }
     } catch (_) {}
   });
+   await MobileAds.instance.initialize();
   
   runApp(const SheCareApp());
 }
@@ -207,6 +209,103 @@ Future<void> checkAndNotifyNewDeals() async {
       }
     }
   } catch (_) {}
+}
+class SakhiAdManager {
+  static const String bannerId = 'ca-app-pub-1589655891673524/9630924806';
+  static const String interstitialId = 'ca-app-pub-1589655891673524/8129627528';
+  static const String rewardedId = 'ca-app-pub-1589655891673524/6893080822';
+
+  static InterstitialAd? _interstitialAd;
+  static RewardedAd? _rewardedAd;
+  static int _clickCount = 0;
+
+  static void loadInterstitial() {
+    InterstitialAd.load(
+      adUnitId: interstitialId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) => _interstitialAd = ad,
+        onAdFailedToLoad: (_) => _interstitialAd = null,
+      ),
+    );
+  }
+
+  static void showInterstitialOccasionally() {
+    _clickCount++;
+    if (_clickCount % 3 == 0 && _interstitialAd != null) {
+      _interstitialAd!.show();
+      _interstitialAd = null;
+      loadInterstitial();
+    } else if (_interstitialAd == null) {
+      loadInterstitial();
+    }
+  }
+
+  static void loadRewarded() {
+    RewardedAd.load(
+      adUnitId: rewardedId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) => _rewardedAd = ad,
+        onAdFailedToLoad: (_) => _rewardedAd = null,
+      ),
+    );
+  }
+
+  static void showRewarded(VoidCallback onReward) {
+    if (_rewardedAd != null) {
+      _rewardedAd!.show(onUserEarnedReward: (_, __) => onReward());
+      _rewardedAd = null;
+      loadRewarded();
+    } else {
+      loadRewarded();
+      onReward();
+    }
+  }
+}
+
+class SakhiBannerWidget extends StatefulWidget {
+  const SakhiBannerWidget({super.key});
+  @override
+  State<SakhiBannerWidget> createState() => _SakhiBannerWidgetState();
+}
+
+class _SakhiBannerWidgetState extends State<SakhiBannerWidget> {
+  BannerAd? _bannerAd;
+  bool _isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bannerAd = BannerAd(
+      adUnitId: SakhiAdManager.bannerId,
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          if (mounted) setState(() => _isLoaded = true);
+        },
+        onAdFailedToLoad: (ad, _) => ad.dispose(),
+      ),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isLoaded || _bannerAd == null) return const SizedBox.shrink();
+    return Container(
+      alignment: Alignment.center,
+      width: _bannerAd!.size.width.toDouble(),
+      height: _bannerAd!.size.height.toDouble(),
+      child: AdWidget(ad: _bannerAd!),
+    );
+  }
 }
 
 class SheCareApp extends StatelessWidget {
@@ -433,6 +532,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateClock());
 _loadLiveQuotes();
         checkAndNotifyNewDeals();
+        SakhiAdManager.loadInterstitial();
+    SakhiAdManager.loadRewarded();
+    
   
   }
   Future<void> _loadLiveQuotes() async {
@@ -705,8 +807,11 @@ _loadLiveQuotes();
                                 leading: Stack(alignment: Alignment.center, children: [Icon(Icons.favorite, color: const Color(0xFFF8BBD0), size: iconSize + 18), Text(item['icon'], style: TextStyle(fontSize: iconSize * 0.55))]),
                                 title: Text(item['title'], style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF4A0E2E))),
                                 trailing: const Icon(Icons.arrow_forward_ios, size: 15, color: Color(0xFFE91E63)),
-                                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item['page'])),
-                              ),
+                                                    onTap: () {
+                      SakhiAdManager.showInterstitialOccasionally();
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => item['page']));
+                    },
+
                             );
                           },
                         ),
@@ -3385,11 +3490,18 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 46)),
-                onPressed: () async {
-                  setState(() => bonusDrops++);
-                  await _save();
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.blue, content: Text('🎁 +1 बोनस पानी की बूंद मिली!')));
+                                onPressed: () {
+                  SakhiAdManager.showRewarded(() async {
+                    setState(() => bonusDrops++);
+                    await _save();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(backgroundColor: Colors.blue, content: Text('🎁 +1 बोनस पानी की बूंद मिली!')),
+                      );
+                    }
+                  });
                 },
+
                 icon: const Icon(Icons.play_circle_fill, color: Colors.deepOrange),
                 label: const Text('🎬 रिवॉर्ड बूंद पाएं (+1 बूंद 💧)'),
               ),
