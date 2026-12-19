@@ -43,7 +43,7 @@ jobs:
           s = s.replace(old, new)
           open(p, "w").write(s)
           '
-      -       - run: |
+      - run: |
           python3 -c '
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
