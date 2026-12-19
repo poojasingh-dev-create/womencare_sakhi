@@ -1,3 +1,4 @@
+import 'package:gal/gal.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/rendering.dart';
@@ -374,6 +375,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
     _updateClock();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateClock());
 _loadLiveQuotes();
+        checkAndNotifyNewDeals();
+  
   }
   Future<void> _loadLiveQuotes() async {
     try {
@@ -462,6 +465,8 @@ _loadLiveQuotes();
   Widget build(BuildContext context) {
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
+            {'title': '🛍️ सखी शॉपिंग डील्स (Meesho, Flipkart, Amazon)', 'icon': '🛍️', 'page': const SakhiDealsPage()},
+      
         {'title': '🤖 सखी AI', 'icon': '🤖', 'page': const SakhiAIPage()},
     
      {'title': t['alarm']!, 'icon': '⏰', 'page': const AlarmPage()},
