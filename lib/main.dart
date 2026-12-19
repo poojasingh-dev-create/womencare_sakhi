@@ -1280,13 +1280,13 @@ class _AlarmPageState extends State<AlarmPage> {
       }
 
       final androidDetails = AndroidNotificationDetails(
-        'shecare_loud_alarm_v3',
+        'shecare_loud_alarm_v6',
         'SheCare Sakhi Loud Alarm',
         channelDescription: 'Loud ringing alarm for SheCare Sakhi',
         importance: Importance.max,
         priority: Priority.max,
         playSound: true,
-        sound: const UriAndroidNotificationSound('content://settings/system/alarm_alert'),
+        
         enableVibration: true,
         fullScreenIntent: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -1329,16 +1329,32 @@ class _AlarmPageState extends State<AlarmPage> {
         backgroundColor: Colors.amber.shade800,
         foregroundColor: Colors.white,
         actions: [
-          TextButton.icon(
+                    TextButton.icon(
             onPressed: () async {
-              await _scheduleDailyAlarm(99999, '🔔 टेस्ट अलार्म घंटी बिल्कुल सही बज रही है!', 0, 0, testNow: true);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(backgroundColor: Colors.green, content: Text('⏳ 5 सेकंड में टेस्ट अलार्म की तेज़ घंटी बजेगी...')));
-              }
+              final androidImpl = flutterLocalNotificationsPlugin
+                  .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+              await androidImpl?.requestNotificationsPermission();
+              const details = NotificationDetails(
+                android: AndroidNotificationDetails(
+                  'shecare_instant_alarm_v6',
+                  'SheCare Instant Alarm',
+                  importance: Importance.max,
+                  priority: Priority.max,
+                  playSound: true,
+                  enableVibration: true,
+                ),
+              );
+              await flutterLocalNotificationsPlugin.show(
+                99999,
+                '⏰ SheCare Sakhi अलार्म!',
+                '🔔 आपकी अलार्म घंटी और नोटिफिकेशन बिल्कुल सही काम कर रहा है!',
+                details,
+              );
             },
             icon: const Icon(Icons.notifications_active, color: Colors.white),
             label: const Text('टेस्ट घंटी', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
+
         ],
       ),
       body: Padding(
@@ -1937,13 +1953,13 @@ class _WaterPageState extends State<WaterPage> {
       await androidImpl?.requestExactAlarmsPermission();
 
       final androidDetails = AndroidNotificationDetails(
-        'water_hourly_ring_channel_v3',
+        'water_hourly_ring_channel_v6',
         'Hourly Water Reminder Ring',
         channelDescription: 'Hourly water drinking reminder with ring sound',
         importance: Importance.max,
         priority: Priority.max,
         playSound: true,
-        sound: const UriAndroidNotificationSound('content://settings/system/notification_sound'),
+        
         enableVibration: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         icon: '@mipmap/ic_launcher',
