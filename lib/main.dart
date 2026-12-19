@@ -1,3 +1,4 @@
+import 'package:permission_handler/permission_handler.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/rendering.dart';
 import 'dart:async';
@@ -51,6 +52,9 @@ Future<void> main() async {
       } else if (details.payload == 'alarm_page') {
         navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const AlarmPage()));
       }
+            } else if (details.payload == 'deals_page') {
+        navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SakhiDealsPage()));
+      
     },
   );
   runApp(const SheCareApp());
@@ -79,6 +83,71 @@ Future<void> schedule24HourReminder(int id, String title, String body) async {
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
     );
+  } catch (_) {}
+}
+final Map<String, String> _sakhiTransCache = {};
+
+Future<String> translateToSelectedLang(String text, String langCode) async {
+  if (text.trim().isEmpty || langCode == 'hi') return text;
+  final key = '${langCode}_$text';
+  if (_sakhiTransCache.containsKey(key)) return _sakhiTransCache[key]!;
+  try {
+        final uri = Uri.https(
+      'https://googleapis.com',
+      '/translate_a/single',
+      {'client': 'gtx', 'sl': 'hi', 'tl': langCode, 'dt': 't', 'q': text},
+    );
+
+    final res = await http.get(uri).timeout(const Duration(seconds: 6));
+    if (res.statusCode == 200) {
+      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      final sb = StringBuffer();
+      for (final part in (decoded[0] as List)) {
+        if (part[0] != null) sb.write(part[0]);
+      }
+      final out = sb.toString().trim();
+      if (out.isNotEmpty) {
+        _sakhiTransCache[key] = out;
+        return out;
+      }
+    }
+  } catch (_) {}
+  return text;
+}
+
+Future<void> checkAndNotifyNewDeals() async {
+  try {
+    final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 7));
+    if (res.statusCode == 200) {
+      final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+      final deals = list.where((e) => (e['category'] ?? '').toString().toLowerCase() == 'deals').toList();
+      if (deals.isEmpty) return;
+      final latestTitle = (deals.first['title'] ?? 'नई सखी शॉपिंग डील!').toString();
+      final prefs = await SharedPreferences.getInstance();
+      final lastSeen = prefs.getString('last_notified_deal_title') ?? '';
+      if (latestTitle != lastSeen) {
+        await prefs.setString('last_notified_deal_title', latestTitle);
+        const details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'shecare_deals_alert_v1',
+            'SheCare Shopping Deals Alerts',
+            channelDescription: 'Instant notifications when new shopping deals arrive',
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: true,
+            sound: UriAndroidNotificationSound('content://settings/system/notification_sound'),
+            enableVibration: true,
+          ),
+        );
+        await flutterLocalNotificationsPlugin.show(
+          77001,
+          '🛍️ नई सखी महा-डील आ गई है!',
+          '$latestTitle — टच करके अभी देखें ✨',
+          details,
+          payload: 'deals_page',
+        );
+      }
+    }
   } catch (_) {}
 }
 
@@ -1947,6 +2016,23 @@ class _WaterPageState extends State<WaterPage> {
             Text('आज पिए गए गिलास: $glasses / 8', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
             const SizedBox(height: 16),
             LinearProgressIndicator(value: (glasses / 8).clamp(0.0, 1.0), minHeight: 14, color: Colors.blue, backgroundColor: Colors.blue.shade100),
+                        if (glasses >= 8) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.green, width: 1.5),
+                ),
+                child: const Text(
+                  '🎉 बधाई हो सखी! आज आपने 8 गिलास पानी पीने का लक्ष्य पूरा कर लिया है! 💧✨',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+            ],
+            
             const SizedBox(height: 24),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 50)),
