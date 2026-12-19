@@ -4513,3 +4513,14 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
                         ),
                       ],
                     ),
+                                      ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
