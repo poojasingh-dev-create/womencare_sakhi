@@ -3062,22 +3062,25 @@ class _JapMalaPageState extends State<JapMalaPage> {
   }
 }
        
-
- class VirtualGardenPage extends StatefulWidget {
+class VirtualGardenPage extends StatefulWidget {
   const VirtualGardenPage({super.key});
   @override
   State<VirtualGardenPage> createState() => _VirtualGardenPageState();
 }
 
-class _VirtualGardenPageState extends State<VirtualGardenPage> {
+class _VirtualGardenPageState extends State<VirtualGardenPage> with SingleTickerProviderStateMixin {
   int plantIndex = 0;
   int stage = 0;
   int bonusDrops = 0;
   int lastWaterMs = 0;
+  late AnimationController _swayCtrl;
 
   final List<Map<String, dynamic>> plants = [
     {
       'name': '🌹 शाही गुलाब का बाग',
+      'flowerColor': const Color(0xFFFF80AB),
+      'fruitColor': const Color(0xFFD50000),
+      'isRose': true,
       'stages': [
         '🪴 मिट्टी के गमले में गुलाब का बीज बोया गया',
         '🌱 मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
@@ -3085,16 +3088,12 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
         '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
         '🌹 वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'
       ],
-      'prompts': [
-        'terracotta pot filled with rich dark soil and a tiny rose seed macro realistic 3d photo',
-        'tiny green rose sprout growing in a terracotta pot sunlight realistic macro photo',
-        'healthy lush green rose bush plant in a clay pot garden realistic photo',
-        'lush green rose bush covered with dozens of blooming pink and red rose buds realistic photo',
-        'magnificent blooming rose bush overflowing with vibrant red and pink roses garden sunlight realistic photo'
-      ],
     },
     {
       'name': '🥭 मीठे आम का पेड़',
+      'flowerColor': const Color(0xFFFFF59D),
+      'fruitColor': const Color(0xFFFFAB00),
+      'isRose': false,
       'stages': [
         '🪴 मिट्टी में आम की गुठली बोई गई',
         '🌱 नन्हा आम का अंकुर निकल आया!',
@@ -3102,16 +3101,12 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
         '🌼 पूरे पेड़ की डालियों पर आम के बौर (फूल) आ गए!',
         '🥭 वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'
       ],
-      'prompts': [
-        'clay garden pot with dark soil and mango seed planted sunlight realistic photo',
-        'young green mango sapling sprout with fresh leaves in pot realistic photo',
-        'lush green young mango tree growing in sunny garden realistic photo',
-        'green mango tree branches covered with abundant mango blossoms flowers realistic photo',
-        'lush green mango tree heavily laden with dozens of ripe golden yellow mangoes sunlight realistic photo'
-      ],
     },
     {
       'name': '🍎 कश्मीरी सेब का पेड़',
+      'flowerColor': const Color(0xFFF8BBD0),
+      'fruitColor': const Color(0xFFE53935),
+      'isRose': false,
       'stages': [
         '🪴 मिट्टी में सेब का बीज लगाया गया',
         '🌱 नन्हा सेब का अंकुर उग आया!',
@@ -3119,20 +3114,20 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
         '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
         '🍎 वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'
       ],
-      'prompts': [
-        'terracotta pot with moist soil and apple seeds macro realistic photo',
-        'cute small green apple tree seedling sprouting in pot sunlight realistic photo',
-        'healthy green apple tree with dense foliage in garden realistic photo',
-        'apple tree in full spring bloom covered in pink and white blossoms realistic photo',
-        'lush orchard apple tree laden with dozens of bright red juicy apples sunlight realistic photo'
-      ],
     },
   ];
 
   @override
   void initState() {
     super.initState();
+    _swayCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _swayCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -3191,16 +3186,12 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
     });
     await _save();
   }
-
   @override
   Widget build(BuildContext context) {
     final cur = plants[plantIndex];
     final stageTexts = List<String>.from(cur['stages']);
-    final stagePrompts = List<String>.from(cur['prompts']);
     final rem = _remainingTime();
     final canDailyWater = rem == Duration.zero && stage < 4;
-    final imgUrl =
-        'https://pollinations.ai{Uri.encodeComponent(stagePrompts[stage])}?width=500&height=420&nologo=true&seed=${plantIndex * 10 + stage + 5}';
 
     return Scaffold(
       appBar: AppBar(title: const Text('🌳 मेरा वर्चुअल बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
@@ -3216,43 +3207,29 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
+                gradient: LinearGradient(colors: [Colors.lightBlue.shade50, Colors.green.shade50], begin: Alignment.topCenter, end: Alignment.bottomCenter),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.green, width: 2),
               ),
               child: Column(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.network(
-                      imgUrl,
-                      height: 230,
+                  AnimatedBuilder(
+                    animation: _swayCtrl,
+                    builder: (_, __) => SizedBox(
+                      height: 225,
                       width: double.infinity,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (_, child, progress) => progress == null
-                          ? child
-                          : SizedBox(
-                              height: 230,
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const CircularProgressIndicator(color: Colors.green),
-                                    const SizedBox(height: 8),
-                                    Text('आपका पौधा तैयार हो रहा है... 🌱', style: TextStyle(color: Colors.green.shade800)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                      errorBuilder: (_, __, ___) => SizedBox(
-                        height: 200,
-                        child: Center(
-                          child: Text(stage >= 4 ? '🌳🍎🌸' : (stage >= 2 ? '🌳' : '🌱'), style: const TextStyle(fontSize: 90)),
+                      child: CustomPaint(
+                        painter: _RealisticGardenTreePainter(
+                          stage: stage,
+                          sway: (_swayCtrl.value - 0.5) * 6,
+                          flowerColor: cur['flowerColor'] as Color,
+                          fruitColor: cur['fruitColor'] as Color,
+                          isRose: cur['isRose'] as bool,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
@@ -3301,6 +3278,142 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> {
       ),
     );
   }
+}
+class _RealisticGardenTreePainter extends CustomPainter {
+  final int stage;
+  final double sway;
+  final Color flowerColor;
+  final Color fruitColor;
+  final bool isRose;
+
+  _RealisticGardenTreePainter({
+    required this.stage,
+    required this.sway,
+    required this.flowerColor,
+    required this.fruitColor,
+    required this.isRose,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final bottomY = size.height - 12;
+
+    // 1. सूरज व मिट्टी का गमला
+    canvas.drawCircle(Offset(size.width - 38, 34), 18, Paint()..color = Colors.amber.withOpacity(0.45));
+    final potPaint = Paint()..color = const Color(0xFFB85D3B);
+    final potRimPaint = Paint()..color = const Color(0xFF9C4727);
+    final potPath = Path()
+      ..moveTo(cx - 46, bottomY - 46)
+      ..lineTo(cx + 46, bottomY - 46)
+      ..lineTo(cx + 34, bottomY)
+      ..lineTo(cx - 34, bottomY)
+      ..close();
+    canvas.drawPath(potPath, potPaint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(cx - 50, bottomY - 54, 100, 11), const Radius.circular(5)),
+      potRimPaint,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(cx, bottomY - 53), width: 90, height: 10),
+      Paint()..color = const Color(0xFF4E342E),
+    );
+
+    if (stage == 0) {
+      // बीज का चरण
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(cx, bottomY - 55), width: 14, height: 9),
+        Paint()..color = const Color(0xFFD7CCC8),
+      );
+      return;
+    }
+
+    if (stage == 1) {
+      // नन्हा अंकुर
+      final stem = Path()
+        ..moveTo(cx, bottomY - 54)
+        ..quadraticBezierTo(cx + sway * 0.5, bottomY - 76, cx + sway, bottomY - 94);
+      canvas.drawPath(
+        stem,
+        Paint()
+          ..color = const Color(0xFF43A047)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(cx - 11 + sway, bottomY - 88), width: 22, height: 11),
+        Paint()..color = const Color(0xFF66BB6A),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(cx + 11 + sway, bottomY - 92), width: 22, height: 11),
+        Paint()..color = const Color(0xFF4CAF50),
+      );
+      return;
+    }
+
+    // चरण 2, 3, 4: घना पेड़/पौधा
+    final trunkTopY = bottomY - 115;
+    final trunk = Path()
+      ..moveTo(cx - 11, bottomY - 52)
+      ..quadraticBezierTo(cx - 5 + sway * 0.3, bottomY - 84, cx - 4 + sway * 0.7, trunkTopY)
+      ..lineTo(cx + 4 + sway * 0.7, trunkTopY)
+      ..quadraticBezierTo(cx + 5 + sway * 0.3, bottomY - 84, cx + 11, bottomY - 52)
+      ..close();
+    canvas.drawPath(trunk, Paint()..color = const Color(0xFF6D4C41));
+       final scale = stage == 2 ? 0.85 : 1.05;
+    final treeCx = cx + sway;
+    final canopyY = trunkTopY - 22;
+
+    // घनी हरी पत्तियों का ताज (Canopy)
+    canvas.drawCircle(Offset(treeCx - 38 * scale, canopyY + 12), 34 * scale, Paint()..color = const Color(0xFF2E7D32));
+    canvas.drawCircle(Offset(treeCx + 38 * scale, canopyY + 12), 34 * scale, Paint()..color = const Color(0xFF2E7D32));
+    canvas.drawCircle(Offset(treeCx, canopyY - 22 * scale), 38 * scale, Paint()..color = const Color(0xFF388E3C));
+    canvas.drawCircle(Offset(treeCx - 24 * scale, canopyY - 4), 32 * scale, Paint()..color = const Color(0xFF43A047));
+    canvas.drawCircle(Offset(treeCx + 24 * scale, canopyY - 4), 32 * scale, Paint()..color = const Color(0xFF43A047));
+    canvas.drawCircle(Offset(treeCx, canopyY + 8), 35 * scale, Paint()..color = const Color(0xFF4CAF50));
+
+    // चरण 3 और 4: पूरे पेड़ पर ढेर सारे फूल या रसीले फल
+    if (stage >= 3) {
+      final spots = [
+        Offset(treeCx - 42, canopyY + 8),
+        Offset(treeCx - 28, canopyY - 22),
+        Offset(treeCx, canopyY - 36),
+        Offset(treeCx + 28, canopyY - 22),
+        Offset(treeCx + 42, canopyY + 8),
+        Offset(treeCx - 20, canopyY + 18),
+        Offset(treeCx, canopyY - 4),
+        Offset(treeCx + 20, canopyY + 18),
+        Offset(treeCx - 34, canopyY - 6),
+        Offset(treeCx + 34, canopyY - 6),
+        Offset(treeCx - 12, canopyY - 26),
+        Offset(treeCx + 12, canopyY - 26),
+      ];
+      for (final pt in spots) {
+        if (stage == 3) {
+          // खिले हुए फूल
+          canvas.drawCircle(pt, 7.5, Paint()..color = flowerColor);
+          canvas.drawCircle(pt, 3.0, Paint()..color = Colors.amber);
+        } else {
+          // चरण 4: ढेर सारे रसीले फल या गुलाब
+          if (isRose) {
+            canvas.drawCircle(pt, 9.0, Paint()..color = fruitColor);
+            canvas.drawCircle(pt, 5.5, Paint()..color = const Color(0xFFFF5252));
+            canvas.drawCircle(pt, 2.5, Paint()..color = const Color(0xFFFFCDD2));
+          } else {
+            canvas.drawOval(
+              Rect.fromCenter(center: pt, width: 14, height: 17),
+              Paint()..color = fruitColor,
+            );
+            canvas.drawCircle(Offset(pt.dx - 2.5, pt.dy - 3), 2.2, Paint()..color = Colors.white.withOpacity(0.55));
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
          
