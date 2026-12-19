@@ -4326,3 +4326,171 @@ class _ArtCanvasPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
+class SakhiDealsPage extends StatefulWidget {
+  const SakhiDealsPage({super.key});
+  @override
+  State<SakhiDealsPage> createState() => _SakhiDealsPageState();
+}
+
+class _SakhiDealsPageState extends State<SakhiDealsPage> {
+  String selectedCat = 'सभी';
+  final List<String> categories = ['सभी', 'साड़ी व कुर्ती', 'ब्यूटी व मेकअप', 'किचन व होम', 'बैग व ज्वेलरी'];
+
+  List<Map<String, String>> deals = [
+    {
+      'cat': 'साड़ी व कुर्ती',
+      'store': 'Meesho',
+      'title': '👗 ट्रेंडी कॉटन प्रिंटेड अनारकली कुर्ती सेट',
+      'price': '₹299 (70% छूट)',
+      'img': 'https://unsplash.com',
+      'url': 'https://meesho.com',
+    },
+    {
+      'cat': 'ब्यूटी व मेकअप',
+      'store': 'Nykaa',
+      'title': '💄 लॉन्ग-लास्टिंग मैट लिपस्टिक व काजल कॉम्बो',
+      'price': '₹199 (बचत डील)',
+      'img': 'https://unsplash.com',
+      'url': 'https://nykaa.com',
+    },
+    {
+      'cat': 'किचन व होम',
+      'store': 'Flipkart',
+      'title': '🏠 नॉन-स्टिक तवा व किचन स्टोरेज कंटेनर सेट',
+      'price': '₹249 (सुपर सेवर)',
+      'img': 'https://unsplash.com',
+      'url': 'https://flipkart.com',
+    },
+    {
+      'cat': 'बैग व ज्वेलरी',
+      'store': 'Shopsy',
+      'title': '👜 स्टाइलिश लेडीज स्लिंग बैग व झुमका कॉम्बो',
+      'price': '₹149 (धमाका ऑफ़र)',
+      'img': 'https://unsplash.com',
+      'url': 'https://shopsy.in',
+    },
+    {
+      'cat': 'साड़ी व कुर्ती',
+      'store': 'Myntra',
+      'title': '✨ फेस्टिव सिल्क ब्लेंड साड़ी ब्लाउज पीस सहित',
+      'price': '₹499 (बेस्ट सेलर)',
+      'img': 'https://unsplash.com',
+      'url': 'https://myntra.com',
+    },
+    {
+      'cat': 'किचन व होम',
+      'store': 'Amazon',
+      'title': '🍳 मल्टीपर्पस वेजिटेबल चॉपर और कटर',
+      'price': '₹179 (टॉप डील)',
+      'img': 'https://unsplash.com',
+      'url': 'https://amazon.in',
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLiveDeals();
+  }
+
+  Future<void> _loadLiveDeals() async {
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 7));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final live = list
+            .where((e) => (e['category'] ?? '').toString().toLowerCase() == 'deals')
+            .map((e) => {
+                  'cat': (e['sub_category'] ?? 'साड़ी व कुर्ती').toString(),
+                  'store': (e['store'] ?? 'Meesho').toString(),
+                  'title': (e['title'] ?? '').toString(),
+                  'price': (e['tag'] ?? 'स्पेशल ऑफ़र').toString(),
+                  'img': (e['img1'] ?? '').toString(),
+                  'url': (e['link'] ?? e['steps'] ?? '').toString(),
+                })
+            .where((m) => m['title']!.isNotEmpty && m['url']!.startsWith('http'))
+            .toList();
+        if (live.isNotEmpty && mounted) {
+          setState(() => deals = [...live, ...deals]);
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = selectedCat == 'सभी' ? deals : deals.where((d) => d['cat'] == selectedCat).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('🛍️ सखी शॉपिंग डील्स'), backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(8),
+            color: Colors.amber.shade50,
+            child: const Text('✨ Meesho, Flipkart, Amazon, Shopsy, Nykaa व Myntra की चुनिंदा सस्ती डील्स', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown)),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: categories.map((c) {
+                final sel = c == selectedCat;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(c, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    selected: sel,
+                    selectedColor: Colors.pink.shade200,
+                    onSelected: (_) => setState(() => selectedCat = c),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: filtered.length,
+              itemBuilder: (_, i) {
+                final d = filtered[i];
+                return Card(
+                  elevation: 3,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(10),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(d['img']!, width: 68, height: 68, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 68, height: 68, color: Colors.pink.shade50, child: const Icon(Icons.shopping_bag, color: Colors.pink, size: 34))),
+                    ),
+                    title: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.pink.shade50, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.pink)),
+                          child: Text(d['store']!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.pink)),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(d['price']!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.green)),
+                      ],
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(d['title']!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    ),
+                    trailing: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                      onPressed: () => launchUrl(Uri.parse(d['url']!), mode: LaunchMode.externalApplication),
+                      child: const Text('खरीदें'),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
