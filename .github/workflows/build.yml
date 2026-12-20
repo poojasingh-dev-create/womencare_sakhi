@@ -24,8 +24,8 @@ jobs:
       - run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/g; s/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 37/g; s/compileSdk = 36/compileSdk = 37/g; s/compileSdk = 35/compileSdk = 37/g; s/compileSdk = 34/compileSdk = 37/g' android/app/build.gradle*
         
       - run: echo -e "\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.0.4\")\n}" >> android/app/build.gradle.kts
-      - run: |
-          keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload -storepass shecare2026 -keypass shecare2026 -dname "CN=Pooja, O=SheCareSakhi, L=Vidisha, S=MP, C=IN"
+      - run:   python3 -c 'import urllib.request; u = "https://drive" + chr(46) + "google" + chr(46) + "com/uc?export=download&id=1vCE2s0Es5--hPEFPATLqPHlNuEpVd028"; urllib.request.urlretrieve(u, "android/app/upload-keystore.jks")'
+
           cat << 'EOF' > android/key.properties
           storePassword=shecare2026
           keyPassword=shecare2026
