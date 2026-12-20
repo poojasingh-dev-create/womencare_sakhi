@@ -22,6 +22,7 @@ jobs:
       - run: python3 -c 'open("android/app/proguard-rules.pro", "a").write("\n-keep class * { *; }\n-dontwarn **\n")'
         
       - run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/g; s/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 37/g; s/compileSdk = 36/compileSdk = 37/g; s/compileSdk = 35/compileSdk = 37/g; s/compileSdk = 34/compileSdk = 37/g' android/app/build.gradle*
+      - run: python3 -c 'd = chr(46); open("android/app/build.gradle.kts", "a").write(f"\ndependencies {{ coreLibraryDesugaring(\"com{d}android{d}tools:desugar_jdk_libs:2{d}1{d}4\") }}\n")'
         
       - run: |
           python3 -c 'import urllib.request; u = "https://drive" + chr(46) + "google" + chr(46) + "com/uc?export=download&id=1vCE2s0Es5--hPEFPATLqPHlNuEpVd028"; urllib.request.urlretrieve(u, "android/app/upload-keystore.jks")'
@@ -49,7 +50,7 @@ jobs:
           s = s.replace(old, new)
           open(p, "w").write(s)
           '
-            - run: |
+      - run: |
           python3 - << 'EOF'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
