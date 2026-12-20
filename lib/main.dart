@@ -115,8 +115,8 @@ Future<void> main() async {
       }
     } catch (_) {}
   });
-   await MobileAds.instance.initialize();
-  
+     try { await MobileAds.instance.initialize(); } catch (_) {}
+
   runApp(const SheCareApp());
 }
 Future<void> schedule24HourReminder(int id, String title, String body) async {
