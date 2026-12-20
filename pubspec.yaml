@@ -1,7 +1,7 @@
 name: womencare_sakhi
 description: SheCare Sakhi - Safety, Health & Daily Guide for Women
 publish_to: 'none'
-version: 7.0.0+8
+version: 8.0.0+9
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
