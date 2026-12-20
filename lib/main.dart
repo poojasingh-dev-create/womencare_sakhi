@@ -115,7 +115,8 @@ Future<void> main() async {
       }
     } catch (_) {}
   });
-     try { await MobileAds.instance.initialize(); } catch (_) {}
+       MobileAds.instance.initialize();
+
 
   runApp(const SheCareApp());
 }
