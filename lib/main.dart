@@ -3225,69 +3225,74 @@ class VirtualGardenPage extends StatefulWidget {
 
 class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProviderStateMixin {
   int plantIndex = 0;
-  int stage = 0;
+  int dayProgress = 0; // 0 से 10 दिन तक विकास
   int bonusDrops = 0;
   int lastWaterMs = 0;
   int basketCount = 0;
-  List<bool> pickedFruits = [false, false, false, false, false];
   bool isWatering = false;
-  late AnimationController _swayCtrl;
+  bool isHarvesting = false;
   late AnimationController _waterCtrl;
+  late AnimationController _harvestCtrl;
 
   final List<Map<String, dynamic>> plants = [
     {
       'name': '🌹 शाही गुलाब का बाग',
+      'prefix': 'garden',
       'itemEmoji': '🌹',
-      'itemName': 'गुलाब',
       'stages': [
-        '🪴 मिट्टी के गमले में गुलाब का बीज बोया गया',
-        '🌱 मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
-        '🌿 घना हरा गुलाब का पौधा लहलहा रहा है',
-        '🌷 पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
-        '🌹 वाह! महकते लाल गुलाबों को टच करके डलिया में तोड़ें!'
+        'दिन 1–2: मिट्टी के गमले में गुलाब का बीज बोया गया',
+        'दिन 3–4: मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
+        'दिन 5–6: घना हरा गुलाब का पौधा बढ़ रहा है',
+        'दिन 7–8: पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
+        'दिन 9–10: वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'
       ],
-      'icons': ['🪴', '🌱', '🌿', '🌷', '🌹'],
     },
     {
       'name': '🥭 मीठे आम का पेड़',
+      'prefix': 'mango',
       'itemEmoji': '🥭',
-      'itemName': 'पके आम',
       'stages': [
-        '🪴 मिट्टी में आम की गुठली बोई गई',
-        '🌱 नन्हा आम का अंकुर निकल आया!',
-        '🌳 हरा-भरा आम का पेड़ बढ़ रहा है',
-        '🌼 पूरे पेड़ की डालियों पर आम के बौर आ गए!',
-        '🥭 वाह! रसीले पके आमों को टच करके डलिया में तोड़ें!'
+        'दिन 1–2: मिट्टी में आम की गुठली बोई गई',
+        'दिन 3–4: नन्हा आम का अंकुर निकल आया!',
+        'दिन 5–6: हरा-भरा आम का पेड़ लहलहा रहा है',
+        'दिन 7–8: पूरे पेड़ की डालियों पर आम के बौर आ गए!',
+        'दिन 9–10: वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'
       ],
-      'icons': ['🪴', '🌱', '🌳', '🌼', '🥭'],
     },
     {
       'name': '🍎 कश्मीरी सेब का पेड़',
+      'prefix': 'apple',
       'itemEmoji': '🍎',
-      'itemName': 'लाल सेब',
       'stages': [
-        '🪴 मिट्टी में सेब का बीज लगाया गया',
-        '🌱 नन्हा सेब का अंकुर उग आया!',
-        '🌳 घना हरा सेब का पेड़ बढ़ रहा है',
-        '🌸 पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
-        '🍎 वाह! मीठे लाल सेबों को टच करके डलिया में तोड़ें!'
+        'दिन 1–2: मिट्टी में सेब का बीज लगाया गया',
+        'दिन 3–4: नन्हा सेब का अंकुर उग आया!',
+        'दिन 5–6: घना हरा सेब का पेड़ बढ़ रहा है',
+        'दिन 7–8: पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
+        'दिन 9–10: वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'
       ],
-      'icons': ['🪴', '🌱', '🌳', '🌸', '🍎'],
     },
   ];
+
+  String _photoUrl(String prefix, int stageIdx) {
+    final num = (stageIdx + 1).clamp(1, 5);
+    return Uri.https(
+      ['raw', 'githubusercontent', 'com'].join('.'),
+      '/poojasingh-dev-create/womencare_sakhi/main/${prefix}_$num.jpg',
+    ).toString();
+  }
 
   @override
   void initState() {
     super.initState();
-    _swayCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
     _waterCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+    _harvestCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
     _load();
   }
 
   @override
   void dispose() {
-    _swayCtrl.dispose();
     _waterCtrl.dispose();
+    _harvestCtrl.dispose();
     super.dispose();
   }
 
@@ -3295,7 +3300,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     final p = await SharedPreferences.getInstance();
     setState(() {
       plantIndex = p.getInt('vg_plant') ?? 0;
-      stage = p.getInt('vg_stage') ?? 0;
+      dayProgress = p.getInt('vg_days') ?? 0;
       bonusDrops = p.getInt('vg_bonus') ?? 0;
       lastWaterMs = p.getInt('vg_last_water') ?? 0;
       basketCount = p.getInt('vg_basket') ?? 0;
@@ -3305,7 +3310,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
     await p.setInt('vg_plant', plantIndex);
-    await p.setInt('vg_stage', stage);
+    await p.setInt('vg_days', dayProgress);
     await p.setInt('vg_bonus', bonusDrops);
     await p.setInt('vg_last_water', lastWaterMs);
     await p.setInt('vg_basket', basketCount);
@@ -3319,7 +3324,7 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
   }
 
   Future<void> _waterPlant({bool useBonus = false}) async {
-    if (stage >= 4 || isWatering) return;
+    if (dayProgress >= 10 || isWatering) return;
     if (useBonus) {
       if (bonusDrops <= 0) return;
     } else {
@@ -3337,35 +3342,28 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
       } else {
         lastWaterMs = DateTime.now().millisecondsSinceEpoch;
       }
-      stage++;
-      if (stage == 4) {
-        pickedFruits = [false, false, false, false, false];
-      }
+      dayProgress = (dayProgress + 1).clamp(0, 10);
     });
     if (!useBonus) {
       await schedule24HourReminder(
         90101,
         '💧 बगीचे में पानी देने का समय!',
-        'सखी, आपके प्यारे पौधे को आज की पानी की बूंद देने का समय हो गया है 🌱',
+        'सखी, आपके प्यारे पौधे को आज का पानी देने का समय हो गया है 🌱',
       );
     }
     await _save();
   }
 
-  Future<void> _pickFruit(int idx) async {
-    if (pickedFruits[idx]) return;
-    HapticFeedback.lightImpact();
-    setState(() {
-      pickedFruits[idx] = true;
-      basketCount++;
-    });
-    await _save();
-  }
-
   Future<void> _harvestAndNext() async {
+    if (isHarvesting) return;
+    setState(() => isHarvesting = true);
+    HapticFeedback.heavyImpact();
+    await _harvestCtrl.forward(from: 0);
+
     setState(() {
-      stage = 0;
-      pickedFruits = [false, false, false, false, false];
+      isHarvesting = false;
+      basketCount += 5;
+      dayProgress = 0;
       plantIndex = (plantIndex + 1) % plants.length;
     });
     await _save();
@@ -3373,15 +3371,14 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     @override
   Widget build(BuildContext context) {
     final cur = plants[plantIndex];
+    final stageIdx = (dayProgress ~/ 2).clamp(0, 4);
     final stageTexts = List<String>.from(cur['stages']);
-    final stageIcons = List<String>.from(cur['icons']);
-    final itemEmoji = cur['itemEmoji'] as String;
+    final prefix = cur['prefix'] as String;
     final rem = _remainingTime();
-    final canDailyWater = rem == Duration.zero && stage < 4;
-    final allPicked = pickedFruits.every((e) => e);
+    final canDailyWater = rem == Duration.zero && dayProgress < 10;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('🌳 मेरा सजीव बगीचा'), backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('🌿 मेरा शाही बगीचा'), backgroundColor: Colors.green.shade800, foregroundColor: Colors.white),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -3389,11 +3386,15 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('पौधा ${plantIndex + 1}/3: ${cur['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green)),
+                Text('पौधा ${plantIndex + 1}/3: ${cur['name']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green.shade900)),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(12)),
-                  child: Text('🧺 डलिया: $basketCount', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade100,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.amber.shade700),
+                  ),
+                  child: Text('🧺 कुल फसल: $basketCount', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
                 ),
               ],
             ),
@@ -3402,94 +3403,120 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
             const SizedBox(height: 12),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.lightBlue.shade100, Colors.lightGreen.shade100, Colors.green.shade200],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.green.shade600, width: 2),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.18), blurRadius: 14, spreadRadius: 2)],
+                border: Border.all(color: Colors.green.shade300, width: 1.5),
               ),
               child: Column(
                 children: [
-                                    Container(
-                    height: 210,
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.15), blurRadius: 12)],
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          stageIcons[stage],
-                          style: const TextStyle(fontSize: 84),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(20),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 290,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 700),
+                            child: Image.network(
+                              _photoUrl(prefix, stageIdx),
+                              key: ValueKey('${prefix}_$stageIdx'),
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: 290,
+                              loadingBuilder: (_, child, progress) => progress == null
+                                  ? child
+                                  : Container(
+                                      color: Colors.green.shade50,
+                                      alignment: Alignment.center,
+                                      child: const CircularProgressIndicator(color: Colors.green),
+                                    ),
+                            ),
                           ),
-                          child: Text(
-                            stage == 4 ? '✨ पूर्ण विकसित एवं फलदार ✨' : '🌱 स्वस्थ विकास हो रहा है',
-                            style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
-                      ],
+                          if (isWatering)
+                            AnimatedBuilder(
+                              animation: _waterCtrl,
+                              builder: (_, __) => CustomPaint(
+                                painter: _RealisticWateringPainter(_waterCtrl.value),
+                              ),
+                            ),
+                          if (isHarvesting)
+                            AnimatedBuilder(
+                              animation: _harvestCtrl,
+                              builder: (_, __) => CustomPaint(
+                                painter: _RealisticHarvestPainter(_harvestCtrl.value, plantIndex),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-
+                  const SizedBox(height: 12),
+                  Text(stageTexts[stageIdx], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  Text(stageTexts[stage], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  LinearProgressIndicator(value: (stage + 1) / 5, minHeight: 10, color: Colors.green, backgroundColor: Colors.green.shade100),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: dayProgress / 10,
+                      minHeight: 11,
+                      color: Colors.green.shade700,
+                      backgroundColor: Colors.green.shade100,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  Text('विकास चरण: ${stage + 1} / 5', style: const TextStyle(color: Colors.black54)),
+                  Text('विकास यात्रा: दिन $dayProgress / 10 (${dayProgress * 10}%)', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black54)),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-                        if (stage >= 4)
+                     const SizedBox(height: 16),
+            if (dayProgress >= 10)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
+                  backgroundColor: Colors.orange.shade800,
                   foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 50),
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                onPressed: _harvestAndNext,
-                icon: const Icon(Icons.celebration),
-                label: const Text(
-                  '🎉 फसल/फूल सहेजें और नया पौधा लगाएं 🌱',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
+                onPressed: isHarvesting ? null : _harvestAndNext,
+                icon: const Icon(Icons.spa),
+                label: const Text('✨ पकी फसल डलिया में सहेजें और नया पौधा लगाएं 🌱', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               )
-
             else ...[
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: canDailyWater ? Colors.green : Colors.grey, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 48)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: canDailyWater ? Colors.green.shade700 : Colors.grey,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(double.infinity, 48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
                 onPressed: canDailyWater ? () => _waterPlant(useBonus: false) : null,
                 icon: const Icon(Icons.water_drop),
-                label: Text(canDailyWater ? '🚿 हजारे से आज का पानी दें' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
+                label: Text(canDailyWater ? '💧 आज का पानी दें (अगला दिन)' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
               ),
               const SizedBox(height: 10),
               if (bonusDrops > 0)
                 ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 46)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue.shade700,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 46),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
                   onPressed: () => _waterPlant(useBonus: true),
                   icon: const Icon(Icons.bolt),
                   label: Text('⚡ बोनस बूंद से अभी सींचें ($bonusDrops 💧 शेष)'),
                 ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 46)),
-                                onPressed: () {
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 46),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () {
                   SakhiAdManager.showRewarded(() async {
                     setState(() => bonusDrops++);
                     await _save();
@@ -3500,7 +3527,6 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
                     }
                   });
                 },
-
                 icon: const Icon(Icons.play_circle_fill, color: Colors.deepOrange),
                 label: const Text('🎬 रिवॉर्ड बूंद पाएं (+1 बूंद 💧)'),
               ),
@@ -3510,29 +3536,88 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
       ),
     );
   }
-
-  Widget _fruitTapBtn(int idx, String emoji) {
-    if (pickedFruits[idx]) return const SizedBox.shrink();
-    return GestureDetector(
-      onTap: () => _pickFruit(idx),
-      child: ScaleTransition(
-        scale: Tween<double>(begin: 0.9, end: 1.15).animate(_swayCtrl),
-        child: Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.75),
-            shape: BoxShape.circle,
-            boxShadow: [BoxShadow(color: Colors.amber.withOpacity(0.6), blurRadius: 8)],
-          ),
-          child: Text(emoji, style: const TextStyle(fontSize: 30)),
-        ),
-      ),
-    );
-  }
 }
 
+class _RealisticWateringPainter extends CustomPainter {
+  final double t;
+  _RealisticWateringPainter(this.t);
 
-    
+  @override
+  void paint(Canvas canvas, Size size) {
+    final streamPaint = Paint()
+      ..color = Colors.lightBlueAccent.withOpacity(0.85)
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    final dropPaint = Paint()..color = Colors.white.withOpacity(0.9);
+
+    for (int i = 0; i < 18; i++) {
+      final startX = size.width * 0.22 + (i % 6) * 28.0;
+      final progress = ((t * 2.2) + (i * 0.13)) % 1.0;
+      final y = 18 + progress * (size.height * 0.72);
+      final x = startX + progress * 24;
+      canvas.drawLine(Offset(x, y), Offset(x + 4, y + 14), streamPaint);
+      canvas.drawCircle(Offset(x + 4, y + 15), 2.0, dropPaint);
+    }
+
+    final rippleY = size.height * 0.78;
+    for (int r = 0; r < 3; r++) {
+      final rp = ((t * 2.0) + r * 0.3) % 1.0;
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(size.width * 0.5, rippleY), width: 30 + rp * 110, height: 8 + rp * 24),
+        Paint()
+          ..color = Colors.white.withOpacity((1.0 - rp) * 0.7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+class _RealisticHarvestPainter extends CustomPainter {
+  final double t;
+  final int plantIndex;
+  _RealisticHarvestPainter(this.t, this.plantIndex);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [Colors.amber.withOpacity((1 - t) * 0.55), Colors.transparent],
+      ).createShader(Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width * 0.6));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), glowPaint);
+
+    final itemColor = plantIndex == 0
+        ? const Color(0xFFE53935)
+        : (plantIndex == 1 ? const Color(0xFFFFB300) : const Color(0xFFD32F2F));
+    final basketCenter = Offset(size.width * 0.5, size.height * 0.86);
+
+    for (int i = 0; i < 8; i++) {
+      final startX = size.width * (0.2 + (i % 4) * 0.2);
+      final startY = size.height * (0.25 + (i ~/ 4) * 0.18);
+      final cx = startX + (basketCenter.dx - startX) * t;
+      final cy = startY + (basketCenter.dy - startY) * (t * t);
+      canvas.drawCircle(Offset(cx, cy), 9.5 * (1 - t * 0.3), Paint()..color = itemColor);
+      canvas.drawCircle(Offset(cx - 2.5, cy - 2.5), 2.5, Paint()..color = Colors.white.withOpacity(0.6));
+    }
+
+    final basketRect = Rect.fromCenter(center: basketCenter, width: 96, height: 42);
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(basketRect, bottomLeft: const Radius.circular(22), bottomRight: const Radius.circular(22)),
+      Paint()..color = const Color(0xFF8D6E63),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(basketCenter.dx, basketCenter.dy - 18), width: 104, height: 10), const Radius.circular(5)),
+      Paint()..color = const Color(0xFF5D4037),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
 
          
 class GlowJourneyPage extends StatefulWidget {
