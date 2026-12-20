@@ -66,9 +66,9 @@ jobs:
           <queries><package android:name="com.whatsapp"/></queries>
           """
           s = s.replace("<application", perms + "\n<application")
-          s = s.replace("</application>", "<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-1589655891673524~8303044036\"/>\n</application>")
-        
+          s = s.replace("</application>", '<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-1589655891673524~8303044036"/></application>')
           s = s.replace("</application>", "<receiver android:exported=\"false\" android:name=\"com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver\" /><receiver android:exported=\"false\" android:name=\"com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver\"><intent-filter><action android:name=\"android.intent.action.BOOT_COMPLETED\"/><action android:name=\"android.intent.action.MY_PACKAGE_REPLACED\"/></intent-filter></receiver>\n</application>")
+
           open(p, "w").write(s)
           '
 
