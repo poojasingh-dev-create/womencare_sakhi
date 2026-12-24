@@ -212,7 +212,8 @@ Future<void> checkAndNotifyNewDeals() async {
   } catch (_) {}
 }
 class SakhiAdManager {
-  static const String bannerId = 'ca-app-pub-1589655891673524/9630924806';
+    static const String bannerId = 'ca-app-pub-1589655891673524/5091293424';
+
   static const String interstitialId = 'ca-app-pub-1589655891673524/8129627528';
   static const String rewardedId = 'ca-app-pub-1589655891673524/6893080822';
 
@@ -260,10 +261,9 @@ class SakhiAdManager {
       loadRewarded();
     } else {
       loadRewarded();
-      onReward();
-    }
-  }
-}
+        
+        }
+      
 
 class SakhiBannerWidget extends StatefulWidget {
   const SakhiBannerWidget({super.key});
