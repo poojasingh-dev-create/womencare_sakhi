@@ -5522,4 +5522,138 @@ class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
     );
   }
 }
-    
+    class SmartContentPage extends StatefulWidget {
+  final String storageKey;
+  final String title;
+  final Color color;
+  final bool showVideoBtn;
+  final List<Map<String, String>> initialItems;
+
+  const SmartContentPage({
+    super.key,
+    required this.storageKey,
+    required this.title,
+    required this.color,
+    this.showVideoBtn = false,
+    required this.initialItems,
+  });
+
+  @override
+  State<SmartContentPage> createState() => _SmartContentPageState();
+}
+
+class _SmartContentPageState extends State<SmartContentPage> {
+  List<Map<String, String>> _items = [];
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _items = List<Map<String, String>>.from(widget.initialItems);
+    _loadRemote();
+  }
+
+  Future<void> _loadRemote() async {
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final remote = list
+            .where((e) => e['category'] == widget.storageKey)
+            .map((e) => {
+                  'title': (e['title'] ?? '').toString(),
+                  'tag': (e['tag'] ?? '').toString(),
+                  'img': (e['img1'] ?? e['img'] ?? '').toString(),
+                  'desc': (e['desc'] ?? '').toString(),
+                })
+            .toList();
+        if (remote.isNotEmpty && mounted) {
+          setState(() => _items = [...remote, ...widget.initialItems]);
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: widget.color,
+        foregroundColor: Colors.white,
+        title: Text(widget.title),
+      ),
+      bottomNavigationBar: SakhiBannerWidget(),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: _items.length,
+        itemBuilder: (_, i) {
+          final it = _items[i];
+          final title = it['title'] ?? '';
+          final tag = it['tag'] ?? '';
+          final desc = it['desc'] ?? '';
+          final rawImg = it['img'] ?? '';
+          final imgUrl = rawImg.isEmpty
+              ? ''
+              : (rawImg.startsWith('http')
+                  ? rawImg
+                  : 'https://$_ghHost/poojasingh-dev-create/womencare_sakhi/main/$rawImg');
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (tag.isNotEmpty)
+                    Text(tag,
+                        style: TextStyle(
+                            color: widget.color,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12)),
+                  Text(title,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16)),
+                  if (imgUrl.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(imgUrl,
+                          height: 185,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                    ),
+                  ],
+                  if (desc.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(desc, style: const TextStyle(height: 1.5)),
+                  ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.volume_up, size: 18),
+                        label: const Text('सुनें'),
+                        onPressed: () async {
+                          await _tts.setLanguage('hi-IN');
+                          await _tts.speak('$title. $desc');
+                        },
+                      ),
+                    ],
+                  )
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+  
