@@ -262,7 +262,8 @@ class SakhiAdManager {
       loadRewarded();
     } else {
       loadRewarded();
-        
+          static Widget bannerWidget() => const SakhiBannerWidget();
+      
         }
   }
 
@@ -338,7 +339,8 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 2500), () {
+    Timer(const Duration(milliseconds: 1000), () {
+
       if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const GreetingScreen()));
     });
   }
@@ -379,7 +381,8 @@ class _GreetingScreenState extends State<GreetingScreen> {
   @override
   void initState() {
     super.initState();
-    Timer(const Duration(milliseconds: 2000), () {
+    Timer(const Duration(milliseconds: 1000), () {
+
       if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginPage()));
     });
   }
@@ -1121,7 +1124,10 @@ class SmartContentPage extends StatefulWidget {
   final Color color;
   final bool adminOnlyAdd;
   final List<Map<String, String>> initialItems;
-  const SmartContentPage({super.key, required this.storageKey, required this.title, required this.color, required this.initialItems, this.adminOnlyAdd = false});
+  final bool showVideoBtn;
+  
+  const SmartContentPage({super.key, required this.storageKey, required this.title, required this.color, this.adminOnlyAdd = false, this.showVideoBtn = false, required this.initialItems});
+
   @override
   State<SmartContentPage> createState() => _SmartContentPageState();
 }
