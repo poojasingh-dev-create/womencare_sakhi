@@ -263,7 +263,7 @@ class SakhiAdManager {
       loadRewarded();
         
         }
-      
+  }
 
 class SakhiBannerWidget extends StatefulWidget {
   const SakhiBannerWidget({super.key});
@@ -3057,8 +3057,8 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
 }
 
 class _RealisticDiyaPainter extends CustomPainter {
-  final bool lit;
-  final double flicker;
+  final bool lit = true;
+  final double flicker = 0.0;
   _RealisticDiyaPainter({required this.lit, required this.flicker});
 
   @override
