@@ -14,6 +14,7 @@ jobs:
       - run: flutter pub add permission_handler
       - run: flutter pub add gal
       - run: flutter pub add google_mobile_ads
+      - run: flutter pub add share_plus
         
         
       
@@ -64,6 +65,8 @@ jobs:
           <uses-permission android:name="android.permission.VIBRATE"/>
           <uses-permission android:name="android.permission.RECORD_AUDIO"/>
           <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+          <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+          
 
           <queries><package android:name="com.whatsapp"/></queries>
           """
@@ -79,8 +82,9 @@ jobs:
 
       - run: dart run flutter_launcher_icons
       - run: sed -i 's/android:label="womencare_sakhi"/android:label="SheCare Sakhi"/g' android/app/src/main/AndroidManifest.xml
-      - run: flutter build apk --release
-      - run: flutter build appbundle --release
+      - run: flutter build apk --release --build-name=9.0.0 --build-number=10
+      - run: flutter build appbundle --release --build-name=9.0.0 --build-number=10
+
       - uses: actions/upload-artifact@v4
         with:
           name: SheCare-Sakhi-PlayStore-Bundle
