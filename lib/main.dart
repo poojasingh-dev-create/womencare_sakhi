@@ -1,5 +1,6 @@
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:gal/gal.dart';
+import 'dart:math';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/rendering.dart';
@@ -3057,8 +3058,8 @@ class _ArtiThaliPageState extends State<ArtiThaliPage> with TickerProviderStateM
 }
 
 class _RealisticDiyaPainter extends CustomPainter {
-  final bool lit = true;
-  final double flicker = 0.0;
+  final bool lit;
+  final double flicker;
   _RealisticDiyaPainter({required this.lit, required this.flicker});
 
   @override
@@ -4821,7 +4822,7 @@ class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
         foregroundColor: Colors.white,
         title: Text(widget.isPregnancy ? '🤰 प्रेग्नेंसी केयर' : '👶 बेबी केयर'),
       ),
-      bottomNavigationBar: const SakhiBannerWidget(),
+      bottomNavigationBar: SakhiBannerWidget(),
       body: Column(
         children: [
           Container(
@@ -4958,7 +4959,7 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
         foregroundColor: Colors.white,
         title: const Text('📖 सखी कहानियाँ (भाग व ऑडियो)'),
       ),
-      bottomNavigationBar: const SakhiBannerWidget(),
+      bottomNavigationBar: SakhiBannerWidget(),
       body: Column(
         children: [
           SizedBox(
@@ -5203,7 +5204,7 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage>
         foregroundColor: Colors.white,
         title: Text('❄️ Story Rescue (🪙$_coins 💎$_diamonds)'),
       ),
-      bottomNavigationBar: const SakhiBannerWidget(),
+      bottomNavigationBar: SakhiBannerWidget(),
       body: ListView.builder(
         padding: const EdgeInsets.all(12),
         itemCount: _stories.length,
@@ -5464,7 +5465,7 @@ class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
           ),
         ],
       ),
-      bottomNavigationBar: const SakhiBannerWidget(),
+      bottomNavigationBar: SakhiBannerWidget(),
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
