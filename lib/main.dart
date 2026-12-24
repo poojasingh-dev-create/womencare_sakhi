@@ -625,6 +625,12 @@ _loadLiveQuotes();
   Widget build(BuildContext context) {
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
+        {'title': '❄️ Sakhi Story Rescue (3D)', 'icon': '🏰', 'page': const SakhiStoryRescuePage()},
+       {'title': '🧩 Sakhi Puzzle Club', 'icon': '🎮', 'page': const SakhiPuzzleClubPage()},
+       {'title': '📖 सखी कहानियाँ (ऑडियो)', 'icon': '📚', 'page': const SakhiKahaniyaPage()},
+       {'title': '🤰 प्रेग्नेंसी केयर', 'icon': '🩺', 'page': const SakhiCareGuidePage(isPregnancy: true)},
+       {'title': '👶 बेबी केयर व आहार', 'icon': '🍼', 'page': const SakhiCareGuidePage(isPregnancy: false)},
+      
             {'title': '🛍️ सखी शॉपिंग डील्स (Meesho, Flipkart, Amazon)', 'icon': '🛍️', 'page': const SakhiDealsPage()},
       
         {'title': '🤖 सखी AI', 'icon': '🤖', 'page': const SakhiAIPage()},
@@ -4627,7 +4633,7 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
             width: double.infinity,
             padding: const EdgeInsets.all(8),
             color: Colors.amber.shade50,
-            child: const Text('✨ Meesho, Flipkart, Amazon, Shopsy, Nykaa व Myntra की चुनिंदा सस्ती डील्स', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown)),
+            child: const Text('✨ Meesho, Flipkart, Firstcry, Amazon, Shopsy, Nykaa व Myntra की चुनिंदा सस्ती डील्स', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.brown)),
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
