@@ -2107,7 +2107,8 @@ class _WaterPageState extends State<WaterPage> {
       final details = NotificationDetails(android: androidDetails);
 
       final now = DateTime.now();
-      for (int hour = 8; hour <= 21; hour++) {
+      for (int hour = 8; hour <= 21; hour += 2) {
+        
         var target = DateTime(now.year, now.month, now.day, hour, 0);
         if (target.isBefore(now)) {
           target = target.add(const Duration(days: 1));
@@ -2134,7 +2135,7 @@ class _WaterPageState extends State<WaterPage> {
       await _scheduleHourlyWaterAlarms();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(backgroundColor: Colors.green, content: Text('🔔 हर 1 घंटे पर तेज़ घंटी वाला वाटर रिमाइंडर चालू हो गया है!')),
+          const SnackBar(backgroundColor: Colors.green, content: Text('🔔 हर 2 घंटे पर तेज़ घंटी वाला वाटर रिमाइंडर चालू हो गया है!')),
         );
       }
     } else {
@@ -2208,7 +2209,7 @@ class _WaterPageState extends State<WaterPage> {
             const SizedBox(height: 20),
             Card(
               child: SwitchListTile(
-                title: const Text('🔔 हर 1 घंटे में पानी का रिमाइंडर', style: TextStyle(fontWeight: FontWeight.bold)),
+                title: const Text('🔔 हर 2 घंटे में पानी का रिमाइंडर', style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: const Text('सुबह 8 बजे से रात 9 बजे तक तेज़ घंटी और नोटिफिकेशन'),
                 value: reminderOn,
                 onChanged: _toggleReminder,
@@ -3294,6 +3295,8 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     _waterCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
     _harvestCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
     _load();
+    _loadExtraGardenPlants();
+  
   }
 
   @override
@@ -3313,6 +3316,36 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
       basketCount = p.getInt('vg_basket') ?? 0;
     });
   }
+Future<void> _loadExtraGardenPlants() async {
+  try {
+    final res = await http.get(kContentJsonUri);
+    if (res.statusCode == 200) {
+      final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+      final extra = list.where((e) => e['category'] == 'garden_plants').toList();
+      if (extra.isNotEmpty && mounted) {
+        setState(() {
+          for (var p in extra) {
+            final pName = '🌸 ${p['title']}';
+            if (!plants.any((x) => x['name'] == pName)) {
+              plants.add({
+                'name': pName,
+                'prefix': (p['prefix'] ?? 'garden').toString(),
+                'itemEmoji': '🌸',
+                'stages': [
+                  'दिन 1-2: मिट्टी में ${p['title']} का बीज बोया गया!',
+                  'दिन 3-4: मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
+                  'दिन 5-6: अब यह शाही पौधा तेज़ी से बढ़ रहा है!',
+                  'दिन 7-8: पूरे पौधे पर सुगंधित कलियाँ खिलीं!',
+                  'दिन 9-10: वाह! पूरा बगीचा दिव्य फूलों की खुशबू से महक उठा!',
+                ],
+              });
+            }
+          }
+        });
+      }
+    }
+  } catch (_) {}
+}
 
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
@@ -5223,7 +5256,8 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage>
 }
 
 class _SakhiPuzzleClubPageState extends State<SakhiPuzzleClubPage> {
-  List<int> _tiles =;
+  List<int> _tiles = List<int>.of(<int>[2, 5, 1, 7, 0, 3, 4, 8, 6]);
+  
   final _wordCtrl = TextEditingController();
   int _wIdx = 0;
   final _words = [
