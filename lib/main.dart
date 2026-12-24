@@ -630,6 +630,8 @@ _loadLiveQuotes();
        {'title': '📖 सखी कहानियाँ (ऑडियो)', 'icon': '📚', 'page': const SakhiKahaniyaPage()},
        {'title': '🤰 प्रेग्नेंसी केयर', 'icon': '🩺', 'page': const SakhiCareGuidePage(isPregnancy: true)},
        {'title': '👶 बेबी केयर व आहार', 'icon': '🍼', 'page': const SakhiCareGuidePage(isPregnancy: false)},
+        {'title': '👗 सखी बुटीक व शेयर', 'icon': '👑', 'page': const SakhiBoutiquePage()},
+  {'title': '⚡ एडमिन डील ऐडर', 'icon': '➕', 'page': const SecretAdminDealAdderPage()},
       
             {'title': '🛍️ सखी शॉपिंग डील्स (Meesho, Flipkart, Amazon)', 'icon': '🛍️', 'page': const SakhiDealsPage()},
       
@@ -5345,6 +5347,175 @@ class _SakhiPuzzleClubPageState extends State<SakhiPuzzleClubPage> {
             },
             child: const Text('जांचें'),
           ),
+        ],
+      ),
+    );
+  }
+}
+   class SecretAdminDealAdderPage extends StatefulWidget {
+  const SecretAdminDealAdderPage({super.key});
+  @override
+  State<SecretAdminDealAdderPage> createState() => _SecretAdminDealAdderPageState();
+}
+
+class _SecretAdminDealAdderPageState extends State<SecretAdminDealAdderPage> {
+  final _titleCtrl = TextEditingController();
+  final _tagCtrl = TextEditingController();
+  final _imgCtrl = TextEditingController();
+  final _linkCtrl = TextEditingController();
+  String _store = 'Meesho';
+  String _sub = 'पर्स व पोटली';
+
+  String get _code =>
+      '  ,{\n    "category": "deals",\n    "sub_category": "$_sub",\n    "store": "$_store",\n    "title": "${_titleCtrl.text.trim()}",\n    "tag": "${_tagCtrl.text.trim()}",\n    "img1": "${_imgCtrl.text.trim()}",\n    "link": "${_linkCtrl.text.trim()}"\n  }';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('⚡ वन-क्लिक एडमिन डील ऐडर')),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          DropdownButtonFormField<String>(
+            value: _store,
+            items: ['Meesho', 'Nykaa', 'FirstCry', 'Myntra', 'Best Deal']
+                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .toList(),
+            onChanged: (v) => setState(() => _store = v!),
+          ),
+          DropdownButtonFormField<String>(
+            value: _sub,
+            items: ['पर्स व पोटली', 'ज्वैलरी सेट', 'ब्यूटी व मेकअप', 'साड़ी व कुर्ती', 'बेबी व मॉम केयर (FirstCry)']
+                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                .toList(),
+            onChanged: (v) => setState(() => _sub = v!),
+          ),
+          TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'प्रोडक्ट नाम'), onChanged: (_) => setState(() {})),
+          TextField(controller: _tagCtrl, decoration: const InputDecoration(labelText: 'कीमत / टैग'), onChanged: (_) => setState(() {})),
+          TextField(controller: _imgCtrl, decoration: const InputDecoration(labelText: 'इमेज लिंक'), onChanged: (_) => setState(() {})),
+          TextField(controller: _linkCtrl, decoration: const InputDecoration(labelText: 'कमीशन लिंक'), onChanged: (_) => setState(() {})),
+          const SizedBox(height: 12),
+          SelectableText(_code, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.copy),
+            label: const Text('कोड कॉपी करें और GitHub content.json खोलें'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: _code));
+              await launchUrl(
+                Uri.https('github.com', '/poojasingh-dev-create/womencare_sakhi/edit/main/content.json'),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+   class SakhiBoutiquePage extends StatefulWidget {
+  const SakhiBoutiquePage({super.key});
+  @override
+  State<SakhiBoutiquePage> createState() => _SakhiBoutiquePageState();
+}
+
+class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
+  int _coins = 100;
+  int _diamonds = 10;
+  List<String> _owned = [];
+  String _equipped = 'सादा पहनावा';
+
+  final List<Map<String, dynamic>> _items = [
+    {'name': '👑 शाही लाल ब्राइडल लहंगा', 'cost': 150, 'diamond': false},
+    {'name': '🧥 विंटर फ़र जैकेट व स्कार्फ़', 'cost': 100, 'diamond': false},
+    {'name': '🍲 गरम सूप व केसर दूध दावत', 'cost': 60, 'diamond': false},
+    {'name': '🐶 प्यारा गोल्डन पिल्ला (Pet)', 'cost': 15, 'diamond': true},
+    {'name': '🦚 जादुई मोर पंख मुकुट', 'cost': 25, 'diamond': true},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final p = await SharedPreferences.getInstance();
+    setState(() {
+      _coins = p.getInt('sakhi_coins') ?? 100;
+      _diamonds = p.getInt('sakhi_diamonds') ?? 10;
+      _owned = p.getStringList('sakhi_owned_items') ?? [];
+      _equipped = p.getString('sakhi_equipped') ?? 'सादा पहनावा';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.pink,
+        foregroundColor: Colors.white,
+        title: Text('👗 सखी बुटीक शॉप (🪙$_coins 💎$_diamonds)'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: () => Share.share(
+                '🌸 SheCare Sakhi ऐप पर 3D स्टोरी गेम खेलें और अपनी डॉल सजाएं! डाउनलोड करें: https://google.com'),
+          ),
+        ],
+      ),
+      bottomNavigationBar: const SakhiBannerWidget(),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Card(
+            color: Colors.pink.shade50,
+            child: ListTile(
+              leading: const Text('👸', style: TextStyle(fontSize: 34)),
+              title: const Text('वर्तमान पहनावा / साथी:'),
+              subtitle: Text(_equipped, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.pink)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ..._items.map((it) {
+            final name = it['name'] as String;
+            final cost = it['cost'] as int;
+            final isDia = it['diamond'] as bool;
+            final bought = _owned.contains(name);
+            return Card(
+              child: ListTile(
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(bought ? (_equipped == name ? '✅ पहना हुआ है' : 'खरीदा गया') : '${isDia ? "💎" : "🪙"} $cost'),
+                trailing: ElevatedButton(
+                  onPressed: () async {
+                    final p = await SharedPreferences.getInstance();
+                    if (bought) {
+                      await p.setString('sakhi_equipped', name);
+                      setState(() => _equipped = name);
+                      return;
+                    }
+                    if (isDia && _diamonds >= cost) {
+                      _diamonds -= cost;
+                      await p.setInt('sakhi_diamonds', _diamonds);
+                    } else if (!isDia && _coins >= cost) {
+                      _coins -= cost;
+                      await p.setInt('sakhi_coins', _coins);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('गेम जीतकर और कॉइन/डायमंड कमाएं!')),
+                      );
+                      return;
+                    }
+                    _owned.add(name);
+                    await p.setStringList('sakhi_owned_items', _owned);
+                    await p.setString('sakhi_equipped', name);
+                    setState(() => _equipped = name);
+                  },
+                  child: Text(bought ? 'चुनें' : 'खरीदें'),
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
