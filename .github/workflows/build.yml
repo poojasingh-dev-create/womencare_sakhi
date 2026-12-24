@@ -90,15 +90,22 @@ jobs:
           G = chr(62)
           p = "lib/main.dart"
           s = open(p, encoding="utf-8").read()
-          s = s.replace(L + L, L).replace(G + G, G)
           s = re.sub(r"extends State([A-Z]\w+)", r"extends State" + L + r"\1" + G, s)
           s = re.sub(r"\bList(dynamic|String|int)\b", r"List" + L + r"\1" + G, s)
           s = re.sub(r"\bSet(String|int)\b", r"Set" + L + r"\1" + G, s)
           s = re.sub(r"\bMap(String,\s*List" + L + r"dynamic" + G + r")\b", r"Map" + L + r"\1" + G, s)
           s = re.sub(r"\bDropdownButtonFormField(String)\b", r"DropdownButtonFormField" + L + r"\1" + G, s)
           s = re.sub(r"\bDropdownMenuItem(String)\b", r"DropdownMenuItem" + L + r"\1" + G, s)
+          s = s.replace("final int designIndex;", "final int designIndex = 0;")
+          s = s.replace("final double t;", "final double t = 0.0;")
+          s = s.replace("final int plantIndex;", "final int plantIndex = 0;")
+          s = s.replace("final List" + L + "List" + L + "Offset" + G + G + " strokes;", "final List" + L + "List" + L + "Offset" + G + G + " strokes = [];")
+          s = s.replace("final List" + L + "Color" + G + " colors;", "final List" + L + "Color" + G + " colors = [Colors.brown];")
+          s = s.replace("final List" + L + "double" + G + " widths;", "final List" + L + "double" + G + " widths = [3.0];")
+          s = s.replace("final List" + L + "Map" + L + "String, dynamic" + G + G + " stamps;", "final List" + L + "Map" + L + "String, dynamic" + G + G + " stamps = [];")
           open(p, "w", encoding="utf-8").write(s)
           EOF
+
 
 
           
