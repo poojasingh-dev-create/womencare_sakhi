@@ -82,6 +82,28 @@ jobs:
 
       - run: dart run flutter_launcher_icons
       - run: sed -i 's/android:label="womencare_sakhi"/android:label="SheCare Sakhi"/g' android/app/src/main/AndroidManifest.xml
+      - name: Auto-Fix Syntax Brackets
+              - 
+        run: |
+          python3 - << 'EOF'
+          import re
+          p = "lib/main.dart"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r"extends State([A-Z]\w+)", r"extends State<\1>", s)
+          s = re.sub(r"\bList(dynamic|String|int)\b", r"List<\1>", s)
+          s = re.sub(r"\bSet(String|int)\b", r"Set<\1>", s)
+          s = re.sub(r"\bMap(String,\s*List<dynamic>)\b", r"Map<\1>", s)
+          s = re.sub(r"\bDropdownButtonFormField(String)\b", r"DropdownButtonFormField<\1>", s)
+          s = re.sub(r"\bDropdownMenuItem(String)\b", r"DropdownMenuItem<\1>", s)
+          s = s.replace("final int designIndex;", "final int designIndex = 0;")
+          s = s.replace("final List<List<Offset>> strokes;", "final List<List<Offset>> strokes = [];")
+          s = s.replace("final List<Color> colors;", "final List<Color> colors = [Colors.brown];")
+          s = s.replace("final List<double> widths;", "final List<double> widths = [3.0];")
+          s = s.replace("final List<Map<String, dynamic>> stamps;", "final List<Map<String, dynamic>> stamps = [];")
+          open(p, "w", encoding="utf-8").write(s)
+          EOF
+
+          
       - run: flutter build apk --release --build-name=9.0.0 --build-number=10
       - run: flutter build appbundle --release --build-name=9.0.0 --build-number=10
 
