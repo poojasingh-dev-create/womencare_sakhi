@@ -5527,6 +5527,8 @@ class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
   final String title;
   final Color color;
   final bool showVideoBtn;
+      final bool adminOnlyAdd;
+      
   final List<Map<String, String>> initialItems;
 
   const SmartContentPage({
@@ -5535,6 +5537,8 @@ class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
     required this.title,
     required this.color,
     this.showVideoBtn = false,
+    this.adminOnlyAdd = false,
+  
     required this.initialItems,
   });
 
