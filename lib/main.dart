@@ -4726,4 +4726,594 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
     );
   }
 }
+class SakhiCareGuidePage extends StatefulWidget {
+  final bool isPregnancy;
+  const SakhiCareGuidePage({super.key, required this.isPregnancy});
+  @override
+  State<SakhiCareGuidePage> createState() => _SakhiCareGuidePageState();
+}
 
+class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
+  List<dynamic> _items = [];
+  String _selectedSub = 'सभी';
+  bool _loading = true;
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final cat = widget.isPregnancy ? 'pregnancy' : 'baby_care';
+        if (mounted) {
+          setState(() {
+            _items = list.where((e) => e['category'] == cat).toList();
+            _loading = false;
+          });
+        }
+        return;
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loading = false);
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subs = <String>{'सभी'};
+    for (var e in _items) {
+      final s = (e['sub_category'] ?? '').toString().trim();
+      if (s.isNotEmpty) subs.add(s);
+    }
+    final filtered = _selectedSub == 'सभी'
+        ? _items
+        : _items.where((e) => (e['sub_category'] ?? '').toString() == _selectedSub).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFE91E63),
+        foregroundColor: Colors.white,
+        title: Text(widget.isPregnancy ? '🤰 प्रेग्नेंसी केयर' : '👶 बेबी केयर'),
+      ),
+      bottomNavigationBar: const SakhiBannerWidget(),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              border: Border.all(color: Colors.orange),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Text(
+              '⚠️ चिकित्सीय अस्वीकरण: यहाँ दी गई सभी जानकारियाँ केवल सामान्य जागरूकता के लिए हैं। कोई भी नया आहार, दवा या उपाय अपनाने से पहले अपने डॉक्टर की सलाह अवश्य लें।',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              children: subs.map((s) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(s),
+                    selected: s == _selectedSub,
+                    selectedColor: Colors.pink.shade200,
+                    onSelected: (_) => setState(() => _selectedSub = s),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) {
+                      final it = filtered[i];
+                      final title = (it['title'] ?? '').toString();
+                      final desc = (it['desc'] ?? '').toString();
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              const SizedBox(height: 8),
+                              Text(desc, style: const TextStyle(height: 1.5)),
+                              TextButton.icon(
+                                icon: const Icon(Icons.volume_up, size: 18),
+                                label: const Text('सुनें'),
+                                onPressed: () async {
+                                  await _tts.setLanguage('hi-IN');
+                                  await _tts.speak('$title. $desc');
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+    class SakhiKahaniyaPage extends StatefulWidget {
+  const SakhiKahaniyaPage({super.key});
+  @override
+  State<SakhiKahaniyaPage> createState() => _SakhiKahaniyaPageState();
+}
+
+class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
+  List<dynamic> _items = [];
+  String _selectedCat = 'सभी';
+  Set<String> _unlocked = {};
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _unlocked = (prefs.getStringList('unlocked_kahani_parts') ?? []).toSet();
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        if (mounted) {
+          setState(() {
+            _items = list.where((e) => e['category'] == 'kahaniya').toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subs = <String>{'सभी'};
+    for (var e in _items) {
+      final s = (e['sub_category'] ?? '').toString().trim();
+      if (s.isNotEmpty) subs.add(s);
+    }
+    final filtered = _selectedCat == 'सभी'
+        ? _items
+        : _items.where((e) => (e['sub_category'] ?? '').toString() == _selectedCat).toList();
+    final Map<String, List<dynamic>> grouped = {};
+    for (var it in filtered) {
+      final st = (it['story_title'] ?? it['title'] ?? 'कहानी').toString();
+      grouped.putIfAbsent(st, () => []).add(it);
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.purple,
+        foregroundColor: Colors.white,
+        title: const Text('📖 सखी कहानियाँ (भाग व ऑडियो)'),
+      ),
+      bottomNavigationBar: const SakhiBannerWidget(),
+      body: Column(
+        children: [
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              children: subs.map((s) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(s),
+                    selected: s == _selectedCat,
+                    selectedColor: Colors.purple.shade200,
+                    onSelected: (_) => setState(() => _selectedCat = s),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: grouped.entries.map((entry) {
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: ExpansionTile(
+                    initiallyExpanded: true,
+                    title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    children: entry.value.map((p) {
+                      final pTitle = (p['part_title'] ?? '').toString();
+                      final desc = (p['desc'] ?? '').toString();
+                      final key = '${entry.key}|$pTitle';
+                      final locked = (p['is_locked'] == true) && !_unlocked.contains(key);
+                      return Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(pTitle, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.purple)),
+                            const SizedBox(height: 6),
+                            if (locked)
+                              ElevatedButton.icon(
+                                icon: const Icon(Icons.play_circle),
+                                label: const Text('🎬 वीडियो विज्ञापन देखकर अगला भाग खोलें'),
+                                onPressed: () {
+                                  SakhiAdManager.showRewarded(() async {
+                                    final prefs = await SharedPreferences.getInstance();
+                                    _unlocked.add(key);
+                                    await prefs.setStringList('unlocked_kahani_parts', _unlocked.toList());
+                                    if (mounted) setState(() {});
+                                  });
+                                },
+                              )
+                            else ...[
+                              Text(desc, style: const TextStyle(height: 1.5)),
+                              TextButton.icon(
+                                icon: const Icon(Icons.volume_up, size: 18),
+                                label: const Text('ऑडियो सुनें'),
+                                onPressed: () async {
+                                  await _tts.setLanguage('hi-IN');
+                                  await _tts.speak('$pTitle. $desc');
+                                },
+                              )
+                            ]
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+    class SakhiStoryRescuePage extends StatefulWidget {
+  const SakhiStoryRescuePage({super.key});
+  @override
+  State<SakhiStoryRescuePage> createState() => _SakhiStoryRescuePageState();
+}
+
+class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage>
+    with SingleTickerProviderStateMixin {
+  List<dynamic> _stories = [];
+  Map<String, int> _progress = {};
+  int _coins = 100;
+  int _diamonds = 10;
+  late AnimationController _anim;
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
+      ..repeat(reverse: true);
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('story_progress_map');
+    _coins = prefs.getInt('sakhi_coins') ?? 100;
+    _diamonds = prefs.getInt('sakhi_diamonds') ?? 10;
+    if (raw != null) _progress = Map<String, int>.from(jsonDecode(raw));
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        if (mounted) {
+          setState(() {
+            _stories = list.where((e) => e['category'] == 'story_game').toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  String _imgUrl(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    if (raw.startsWith('http')) return raw;
+    return 'https://$_ghHost/poojasingh-dev-create/womencare_sakhi/main/$raw';
+  }
+
+  void _playStage(Map<String, dynamic> st, int stageIdx) {
+    final stages = (st['stages'] ?? '').toString().split('|');
+    final task = stageIdx < stages.length ? stages[stageIdx] : 'नया मिशन';
+    final icons = ['🌸', '🔥', '💎', '👑', '🍵', '🕯️'];
+    final tiles = <String>[];
+    for (var ic in icons) {
+      tiles.addAll([ic, ic, ic]);
+    }
+    tiles.shuffle();
+    final tray = <String>[];
+    bool happy = false;
+    _tts.setLanguage('hi-IN');
+    _tts.speak('कृपया मदद करें! अगला मिशन है: $task');
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final img = _imgUrl((happy || stageIdx >= 5 ? st['img2'] : st['img1'])?.toString());
+          return AlertDialog(
+            title: Text('${st['title']} • चरण ${stageIdx + 1}/10', style: const TextStyle(fontSize: 15)),
+            content: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _anim,
+                    builder: (_, child) => Transform.translate(
+                      offset: Offset(happy ? 0 : sin(_anim.value * pi * 2) * 2, happy ? -_anim.value * 5 : 0),
+                      child: child,
+                    ),
+                    child: img.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(img, height: 150, width: double.infinity, fit: BoxFit.cover))
+                        : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(happy ? '😄 वाह! "$task" पूरा हुआ!' : '😢 मिशन: $task',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: List.generate(tiles.length, (i) {
+                      return InkWell(
+                        onTap: () async {
+                          if (tray.length >= 6) return;
+                          SystemSound.play(SystemSoundType.click);
+                          final t = tiles[i];
+                          tiles.removeAt(i);
+                          tray.add(t);
+                          if (tray.where((e) => e == t).length >= 3) {
+                            int r = 0;
+                            tray.removeWhere((e) => e == t && r++ < 3);
+                          }
+                          if (tiles.isEmpty) {
+                            happy = true;
+                            _tts.speak('बहुत बढ़िया! यह चरण पूरा हो गया!');
+                            final prefs = await SharedPreferences.getInstance();
+                            final title = st['title'].toString();
+                            _progress[title] = max(_progress[title] ?? 0, stageIdx + 1);
+                            _coins += 50;
+                            _diamonds += 2;
+                            await prefs.setString('story_progress_map', jsonEncode(_progress));
+                            await prefs.setInt('sakhi_coins', _coins);
+                            await prefs.setInt('sakhi_diamonds', _diamonds);
+                            if (mounted) setState(() {});
+                          }
+                          setD(() {});
+                        },
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: Colors.pink.shade50, borderRadius: BorderRadius.circular(8)),
+                          child: Text(tiles[i], style: const TextStyle(fontSize: 20)),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('ट्रे (${tray.length}/6): ${tray.join(' ')}', style: const TextStyle(fontSize: 18)),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () {
+                    _tts.stop();
+                    Navigator.pop(ctx);
+                  },
+                  child: Text(happy ? 'आगे बढ़ें 🎉' : 'बंद करें')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _tts.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+        title: Text('❄️ Story Rescue (🪙$_coins 💎$_diamonds)'),
+      ),
+      bottomNavigationBar: const SakhiBannerWidget(),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: _stories.length,
+        itemBuilder: (_, idx) {
+          final st = Map<String, dynamic>.from(_stories[idx]);
+          final title = (st['title'] ?? '').toString();
+          final done = _progress[title] ?? 0;
+          bool unlocked = idx == 0 || (_progress[(_stories[idx - 1]['title'] ?? '').toString()] ?? 0) >= 10;
+          final img = _imgUrl((done >= 10 ? st['img2'] : st['img1'])?.toString());
+          return Card(
+            margin: const EdgeInsets.only(bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (img.isNotEmpty) Image.network(img, height: 170, width: double.infinity, fit: BoxFit.cover),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Story ${idx + 1}: $title (${st['sub_category']})',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 4),
+                      Text((st['desc'] ?? '').toString()),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('चरण: $done / 10', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ElevatedButton(
+                            onPressed: unlocked ? () => _playStage(st, done >= 10 ? 0 : done) : null,
+                            child: Text(unlocked ? 'खेलें ▶️' : 'लॉक 🔒'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+    class SakhiPuzzleClubPage extends StatefulWidget {
+  const SakhiPuzzleClubPage({super.key});
+  @override
+  State<SakhiPuzzleClubPage> createState() => _SakhiPuzzleClubPageState();
+}
+
+class _SakhiPuzzleClubPageState extends State<SakhiPuzzleClubPage> {
+  List<int> _tiles =;
+  final _wordCtrl = TextEditingController();
+  int _wIdx = 0;
+  final _words = [
+    {'h': '🌸 भारत का राष्ट्रीय पुष्प', 'w': 'कमल'},
+    {'h': '🪔 दीपावली का प्रकाश', 'w': 'दीपक'},
+    {'h': '👑 राजा का आभूषण', 'w': 'मुकुट'},
+    {'h': '🌈 बारिश के बाद आसमान में दिखने वाला', 'w': 'इंद्रधनुष'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = ['🌺', '🦋', '👑', '💎', '🪔', '🦚', '🍓', '🌈'];
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+        title: const Text('🧩 Sakhi Puzzle Club'),
+      ),
+      bottomNavigationBar: const SakhiBannerWidget(),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('🔢 रंगीन इमेज स्लाइडिंग पज़ल:',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 10),
+          Center(
+            child: SizedBox(
+              width: 240,
+              height: 240,
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3, crossAxisSpacing: 4, mainAxisSpacing: 4),
+                itemCount: 9,
+                itemBuilder: (_, i) {
+                  final v = _tiles[i];
+                  return InkWell(
+                    onTap: () {
+                      final empty = _tiles.indexOf(0);
+                      if (((i ~/ 3) - (empty ~/ 3)).abs() +
+                              ((i % 3) - (empty % 3)).abs() ==
+                          1) {
+                        setState(() {
+                          _tiles[empty] = _tiles[i];
+                          _tiles[i] = 0;
+                        });
+                      }
+                    },
+                    child: Container(
+                      color: v == 0 ? Colors.grey.shade300 : Colors.teal,
+                      alignment: Alignment.center,
+                      child: v == 0
+                          ? const SizedBox.shrink()
+                          : Text('${icons[v - 1]}\n$v',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          const Divider(height: 30),
+          Text('🔤 हिंदी शब्द पहेली: ${_words[_wIdx]['h']}',
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 8),
+          TextField(
+              controller: _wordCtrl,
+              decoration:
+                  const InputDecoration(hintText: 'सही हिंदी शब्द लिखें...')),
+          const SizedBox(height: 8),
+          ElevatedButton(
+            onPressed: () {
+              if (_wordCtrl.text.trim() == _words[_wIdx]['w']) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('🎉 बिल्कुल सही जवाब!')));
+                setState(() {
+                  _wIdx = (_wIdx + 1) % _words.length;
+                  _wordCtrl.clear();
+                });
+              }
+            },
+            child: const Text('जांचें'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+    
