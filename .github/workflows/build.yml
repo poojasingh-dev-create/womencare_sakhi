@@ -82,29 +82,7 @@ jobs:
 
       - run: dart run flutter_launcher_icons
       - run: sed -i 's/android:label="womencare_sakhi"/android:label="SheCare Sakhi"/g' android/app/src/main/AndroidManifest.xml
-      - name: Auto-Fix Syntax Brackets
-        run: |
-          python3 - << 'EOF'
-          import re
-          L = chr(60)
-          G = chr(62)
-          p = "lib/main.dart"
-          s = open(p, encoding="utf-8").read()
-          s = re.sub(r"extends State\s*([A-Z]\w+)", r"extends State" + L + r"\1" + G, s)
-          s = re.sub(r"\bList(dynamic|String|int)\b", r"List" + L + r"\1" + G, s)
-          s = re.sub(r"\bSet(String|int)\b", r"Set" + L + r"\1" + G, s)
-          s = re.sub(r"\bMap(String,\s*List" + L + r"dynamic" + G + r")\b", r"Map" + L + r"\1" + G, s)
-          s = re.sub(r"\bDropdownButtonFormField(String)\b", r"DropdownButtonFormField" + L + r"\1" + G, s)
-          s = re.sub(r"\bDropdownMenuItem(String)\b", r"DropdownMenuItem" + L + r"\1" + G, s)
-          s = re.sub(r"\bfinal double (\w+);", r"final double \1 = 0.0;", s)
-          s = re.sub(r"\bfinal int (\w+);", r"final int \1 = 0;", s)
-          s = s.replace("final List" + L + "List" + L + "Offset" + G + G + " strokes;", "final List" + L + "List" + L + "Offset" + G + G + " strokes = [];")
-          s = s.replace("final List" + L + "Color" + G + " colors;", "final List" + L + "Color" + G + " colors = [Colors.brown];")
-          s = s.replace("final List" + L + "double" + G + " widths;", "final List" + L + "double" + G + " widths = [3.0];")
-          s = s.replace("final List" + L + "Map" + L + "String, dynamic" + G + G + " stamps;", "final List" + L + "Map" + L + "String, dynamic" + G + G + " stamps = [];")
-          open(p, "w", encoding="utf-8").write(s)
-          EOF
-
+      
 
 
 
