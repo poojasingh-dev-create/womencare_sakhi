@@ -262,9 +262,10 @@ class SakhiAdManager {
       loadRewarded();
     } else {
       loadRewarded();
-          static Widget bannerWidget() => const SakhiBannerWidget();
-      
+          
         }
+    static Widget bannerWidget() => const SakhiBannerWidget();
+      
   }
 
 class SakhiBannerWidget extends StatefulWidget {
