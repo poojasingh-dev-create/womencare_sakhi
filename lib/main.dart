@@ -5067,7 +5067,7 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
                                 icon: const Icon(Icons.play_circle_fill),
                                 label: const Text('Watch Short Ad to Unlock Part'),
                                 onPressed: () => SakhiAdManager.showRewarded(onRewarded:
-                                                                            : () { if (mounted) setState(() => _unlockedParts.add(key)); }),
+                                                                            : () { if (,
                               ),
                           ],
                         ),
@@ -5187,7 +5187,8 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
 
   void _spawnItems() {
     if (_coins < 15) {
-      SakhiAdManager.showRewarded(onReward: () { setState(() => _coins += 60); _saveData(); });
+      SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); });
+
       return;
     }
     final empty = <int>[];
@@ -5512,8 +5513,8 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       icon: const Icon(Icons.play_circle_fill),
                       label: const Text('+60 🪙', style: TextStyle(fontWeight: FontWeight.bold)),
-                      onPressed: () => SakhiAdManager.showRewarded(onRewarded:
-: () { setState(() => _coins += 60); _saveData(); }),
+                      onPressed: () => SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); }),
+
                     ),
                   ],
                 ),
