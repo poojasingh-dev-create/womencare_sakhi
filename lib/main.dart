@@ -265,7 +265,8 @@ class SakhiAdManager {
           
         }
     static Widget bannerWidget() => const SakhiBannerWidget();
-      
+
+    
   }
 
 class SakhiBannerWidget extends StatefulWidget {
