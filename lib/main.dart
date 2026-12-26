@@ -5066,8 +5066,8 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
                                 style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade700, foregroundColor: Colors.white),
                                 icon: const Icon(Icons.play_circle_fill),
                                 label: const Text('Watch Short Ad to Unlock Part'),
-                                onPressed: () => SakhiAdManager.showRewarded(onRewarded:
-                                                                            : () { if (,
+                                onPressed: () => SakhiAdManager.showRewarded(() { if (mounted) setState(() => _unlockedParts.add(key)); }),
+
                               ),
                           ],
                         ),
