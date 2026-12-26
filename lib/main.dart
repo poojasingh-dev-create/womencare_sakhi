@@ -4762,23 +4762,31 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
       ),
     );
   }
-}
+  // ==================== PART 1A: PREGNANCY & BABY CARE ====================
 class SakhiCareGuidePage extends StatefulWidget {
   final bool isPregnancy;
-  const SakhiCareGuidePage({super.key, required this.isPregnancy});
+  const SakhiCareGuidePage({super.key, this.isPregnancy = true});
   @override
   State<SakhiCareGuidePage> createState() => _SakhiCareGuidePageState();
 }
 
 class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
-  List<dynamic> _items = [];
-  String _selectedSub = 'सभी';
+  late bool _isPregnancy;
+  List<dynamic> _allItems = [];
+  String _selectedSub = 'All';
   bool _loading = true;
   final FlutterTts _tts = FlutterTts();
+  int _speakingIdx = -1;
 
   @override
   void initState() {
     super.initState();
+    _isPregnancy = widget.isPregnancy;
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.42);
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _speakingIdx = -1);
+    });
     _load();
   }
 
@@ -4787,13 +4795,178 @@ class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
       final res = await http.get(kContentJsonUri);
       if (res.statusCode == 200) {
         final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-        final cat = widget.isPregnancy ? 'pregnancy' : 'baby_care';
-        if (mounted) {
-          setState(() {
-            _items = list.where((e) => e['category'] == cat).toList();
-            _loading = false;
-          });
-        }
+        if (mounted) setState(() { _allItems = list; _loading = false; });
+        return;
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _speakClean(String title, String rawDesc, int idx) async {
+    await _tts.stop();
+    if (_speakingIdx == idx) { setState(() => _speakingIdx = -1); return; }
+    setState(() => _speakingIdx = idx);
+    final clean = rawDesc.split('\n').where((l) => !l.contains('अस्वीकरण')).join('. ').replaceAll('•', '');
+    await _tts.speak('$title. $clean');
+  }
+
+  @override
+  void dispose() { _tts.stop(); super.dispose(); }
+   @override
+  Widget build(BuildContext context) {
+    final cat = _isPregnancy ? 'pregnancy' : 'baby_care';
+    final catItems = _allItems.where((e) => e['category'] == cat).toList();
+    final subs = <String>{'All', ...catItems.map((e) => (e['sub_category'] ?? '').toString().trim()).where((s) => s.isNotEmpty)};
+    final filtered = _selectedSub == 'All' ? catItems : catItems.where((e) => (e['sub_category'] ?? '').toString() == _selectedSub).toList();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFF8FA),
+      appBar: AppBar(backgroundColor: const Color(0xFFE91E63), foregroundColor: Colors.white, title: const Text('🤰 Pregnancy & Baby Care')),
+      bottomNavigationBar: SakhiAdManager.bannerWidget(),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: _isPregnancy ? const Color(0xFFE91E63) : Colors.pink.shade50, foregroundColor: _isPregnancy ? Colors.white : Colors.pink.shade900),
+                    onPressed: () { _tts.stop(); setState(() { _isPregnancy = true; _selectedSub = 'All'; _speakingIdx = -1; }); },
+                    child: const Text('🤰 Pregnancy Care', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: !_isPregnancy ? const Color(0xFF8E24AA) : Colors.purple.shade50, foregroundColor: !_isPregnancy ? Colors.white : Colors.purple.shade900),
+                    onPressed: () { _tts.stop(); setState(() { _isPregnancy = false; _selectedSub = 'All'; _speakingIdx = -1; }); },
+                    child: const Text('👶 Baby Care', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.amber.shade300)),
+            child: const Text('ℹ️ Note: Ye tips general awareness ke liye hain. Kisi bhi diet ya medicine se pehle apne doctor se zaroor consult karein.', style: TextStyle(fontSize: 11.5)),
+          ),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: subs.map((s) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(label: Text(s), selected: s == _selectedSub, onSelected: (_) => setState(() => _selectedSub = s)),
+              )).toList(),
+            ),
+          ),
+          Expanded(
+            child: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: filtered.length,
+              itemBuilder: (_, i) {
+                final it = filtered[i];
+                final title = (it['title'] ?? '').toString();
+                final rawDesc = (it['desc'] ?? '').toString();
+                final lines = rawDesc.split('\n').map((l) => l.replaceAll('•', '').trim()).where((l) => l.isNotEmpty && !l.contains('अस्वीकरण')).toList();
+                final isPlaying = _speakingIdx == i;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Color(0xFFC2185B))),
+                        const SizedBox(height: 10),
+                        ...lines.map((pt) => Padding(padding: const EdgeInsets.only(bottom: 9), child: Text('✅ $pt', style: const TextStyle(fontSize: 14.5, height: 1.5)))),
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: isPlaying ? Colors.red : const Color(0xFFE91E63), foregroundColor: Colors.white),
+                            icon: Icon(isPlaying ? Icons.stop : Icons.volume_up, size: 18),
+                            label: Text(isPlaying ? 'Stop Audio' : 'Listen Guide'),
+                            onPressed: () => _speakClean(title, rawDesc, i),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+  // ==================== PART 2A: SAKHI KAHANIYA (EXPRESSIVE SLOW AUDIO) ====================
+class SakhiKahaniyaPage extends StatefulWidget {
+  const SakhiKahaniyaPage({super.key});
+  @override
+  State<SakhiKahaniyaPage> createState() => _SakhiKahaniyaPageState();
+}
+
+class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
+  List<dynamic> _stories = [];
+  String _selectedCat = 'All';
+  bool _loading = true;
+  final Set<String> _unlockedParts = {};
+  final FlutterTts _tts = FlutterTts();
+  String _activeAudioId = '';
+  bool _stopRequested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.41);
+    _load();
+  }
+
+  Future<void> _stopAudio() async {
+    _stopRequested = true;
+    await _tts.stop();
+    if (mounted) setState(() => _activeAudioId = '');
+  }
+
+  Future<void> _playExpressiveStory(String audioId, String title, String bodyText) async {
+    if (_activeAudioId == audioId) { await _stopAudio(); return; }
+    await _stopAudio();
+    _stopRequested = false;
+    setState(() => _activeAudioId = audioId);
+
+    final sentences = '$title। $bodyText'.replaceAll('\n', ' । ').split(RegExp(r'(?<=[।?!.])\s+')).where((s) => s.trim().isNotEmpty).toList();
+    for (final s in sentences) {
+      if (_stopRequested || !mounted) break;
+      double rate = 0.41, pitch = 1.03;
+      if (s.contains('!') || s.contains('खुश') || s.contains('मुस्करा') || s.contains('जीत')) { rate = 0.44; pitch = 1.15; }
+      else if (s.contains('?') || s.contains('क्या') || s.contains('क्यों')) { rate = 0.42; pitch = 1.12; }
+      else if (s.contains('रो ') || s.contains('आँसू') || s.contains('दुःख') || s.contains('उदास') || s.contains('दर्द')) { rate = 0.37; pitch = 0.90; }
+      await _tts.setSpeechRate(rate);
+      await _tts.setPitch(pitch);
+      await _tts.awaitSpeakCompletion(true);
+      if (_stopRequested || !mounted) break;
+      await _tts.speak(s.trim());
+      await Future.delayed(const Duration(milliseconds: 220));
+    }
+    if (mounted && !_stopRequested) setState(() => _activeAudioId = '');
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        if (mounted) setState(() { _stories = list.where((e) => e['category'] == 'kahaniya').toList(); _loading = false; });
         return;
       }
     } catch (_) {}
@@ -4801,240 +4974,106 @@ class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
   }
 
   @override
-  void dispose() {
-    _tts.stop();
-    super.dispose();
-  }
-
-  @override
+  void dispose() { _stopRequested = true; _tts.stop(); super.dispose(); }
+    @override
   Widget build(BuildContext context) {
-    final subs = <String>{'सभी'};
-    for (var e in _items) {
-      final s = (e['sub_category'] ?? '').toString().trim();
-      if (s.isNotEmpty) subs.add(s);
-    }
-    final filtered = _selectedSub == 'सभी'
-        ? _items
-        : _items.where((e) => (e['sub_category'] ?? '').toString() == _selectedSub).toList();
+    final cats = <String>{'All', ..._stories.map((s) => (s['sub_category'] ?? '').toString().trim()).where((c) => c.isNotEmpty)};
+    final filtered = _selectedCat == 'All' ? _stories : _stories.where((s) => (s['sub_category'] ?? '').toString() == _selectedCat).toList();
 
     return Scaffold(
+      backgroundColor: const Color(0xFFFAF5FF),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: const Color(0xFF7B1FA2),
         foregroundColor: Colors.white,
-        title: Text(widget.isPregnancy ? '🤰 प्रेग्नेंसी केयर' : '👶 बेबी केयर'),
-      ),
-bottomNavigationBar: SakhiAdManager.bannerWidget(),
-
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(10),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade50,
-              border: Border.all(color: Colors.orange),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              '⚠️ चिकित्सीय अस्वीकरण: यहाँ दी गई सभी जानकारियाँ केवल सामान्य जागरूकता के लिए हैं। कोई भी नया आहार, दवा या उपाय अपनाने से पहले अपने डॉक्टर की सलाह अवश्य लें।',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-          ),
-          SizedBox(
-            height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              children: subs.map((s) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(s),
-                    selected: s == _selectedSub,
-                    selectedColor: Colors.pink.shade200,
-                    onSelected: (_) => setState(() => _selectedSub = s),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: filtered.length,
-                    itemBuilder: (_, i) {
-                      final it = filtered[i];
-                      final title = (it['title'] ?? '').toString();
-                      final desc = (it['desc'] ?? '').toString();
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              const SizedBox(height: 8),
-                              Text(desc, style: const TextStyle(height: 1.5)),
-                              TextButton.icon(
-                                icon: const Icon(Icons.volume_up, size: 18),
-                                label: const Text('सुनें'),
-                                onPressed: () async {
-                                  await _tts.setLanguage('hi-IN');
-                                  await _tts.speak('$title. $desc');
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
+        title: const Text('📖 Sakhi Kahaniya (Audio)'),
+        actions: [
+          if (_activeAudioId.isNotEmpty)
+            IconButton(icon: const Icon(Icons.volume_off_rounded, color: Colors.amberAccent), onPressed: _stopAudio),
         ],
       ),
-    );
-  }
-}
-    class SakhiKahaniyaPage extends StatefulWidget {
-  const SakhiKahaniyaPage({super.key});
-  @override
-  State<SakhiKahaniyaPage> createState() => _SakhiKahaniyaPageState();
-}
-
-class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
-  List<dynamic> _items = [];
-  String _selectedCat = 'सभी';
-  Set<String> _unlocked = {};
-  final FlutterTts _tts = FlutterTts();
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    _unlocked = (prefs.getStringList('unlocked_kahani_parts') ?? []).toSet();
-    try {
-      final res = await http.get(kContentJsonUri);
-      if (res.statusCode == 200) {
-        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-        if (mounted) {
-          setState(() {
-            _items = list.where((e) => e['category'] == 'kahaniya').toList();
-          });
-        }
-      }
-    } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    _tts.stop();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final subs = <String>{'सभी'};
-    for (var e in _items) {
-      final s = (e['sub_category'] ?? '').toString().trim();
-      if (s.isNotEmpty) subs.add(s);
-    }
-    final filtered = _selectedCat == 'सभी'
-        ? _items
-        : _items.where((e) => (e['sub_category'] ?? '').toString() == _selectedCat).toList();
-    final Map<String, List<dynamic>> grouped = {};
-    for (var it in filtered) {
-      final st = (it['story_title'] ?? it['title'] ?? 'कहानी').toString();
-      grouped.putIfAbsent(st, () => []).add(it);
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.purple,
-        foregroundColor: Colors.white,
-        title: const Text('📖 सखी कहानियाँ (भाग व ऑडियो)'),
-      ),
       bottomNavigationBar: SakhiAdManager.bannerWidget(),
-
       body: Column(
         children: [
           SizedBox(
             height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              children: subs.map((s) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(s),
-                    selected: s == _selectedCat,
-                    selectedColor: Colors.purple.shade200,
-                    onSelected: (_) => setState(() => _selectedCat = s),
-                  ),
-                );
-              }).toList(),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              children: cats.map((c) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(label: Text(c), selected: c == _selectedCat, onSelected: (_) => setState(() => _selectedCat = c)),
+              )).toList(),
             ),
           ),
           Expanded(
-            child: ListView(
+            child: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(
               padding: const EdgeInsets.all(12),
-              children: grouped.entries.map((entry) {
+              itemCount: filtered.length,
+              itemBuilder: (_, idx) {
+                final st = filtered[idx];
+                final title = (st['title'] ?? '').toString();
+                final parts = (st['parts'] as List?) ?? [];
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
+                  margin: const EdgeInsets.only(bottom: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: ExpansionTile(
-                    initiallyExpanded: true,
-                    title: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    children: entry.value.map((p) {
-                      final pTitle = (p['part_title'] ?? '').toString();
-                      final desc = (p['desc'] ?? '').toString();
-                      final key = '${entry.key}|$pTitle';
-                      final locked = (p['is_locked'] == true) && !_unlocked.contains(key);
-                      return Padding(
-                        padding: const EdgeInsets.all(12),
+                    initiallyExpanded: idx == 0,
+                    title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF4A148C))),
+                    subtitle: Text('${st['sub_category'] ?? ''} • ${parts.length} Parts', style: const TextStyle(fontSize: 12)),
+                    children: List.generate(parts.length, (pIdx) {
+                      final p = parts[pIdx];
+                      final key = '${idx}_$pIdx';
+                      final isFree = p['free'] == true || pIdx == 0 || _unlockedParts.contains(key);
+                      final pTitle = (p['part_title'] ?? 'Part ${pIdx + 1}').toString();
+                      final pText = (p['text'] ?? '').toString();
+                      final isPlaying = _activeAudioId == key;
+                      final paragraphs = pText.split('\n').where((x) => x.trim().isNotEmpty).toList();
+
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(border: Border(top: BorderSide(color: Colors.purple.shade50))),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(pTitle, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.purple)),
-                            const SizedBox(height: 6),
-                            if (locked)
+                            Text(pTitle, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7B1FA2), fontSize: 15)),
+                            const SizedBox(height: 10),
+                            if (isFree) ...[
+                              ...paragraphs.map((para) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(para.trim(), style: const TextStyle(height: 1.7, fontSize: 15)),
+                              )),
+                              Row(
+                                children: [
+                                  ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(backgroundColor: isPlaying ? Colors.orange.shade800 : const Color(0xFF7B1FA2), foregroundColor: Colors.white),
+                                    icon: Icon(isPlaying ? Icons.graphic_eq : Icons.volume_up, size: 18),
+                                    label: Text(isPlaying ? 'Playing...' : 'Listen Story'),
+                                    onPressed: () => _playExpressiveStory(key, pTitle, pText),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (isPlaying)
+                                    OutlinedButton.icon(
+                                      icon: const Icon(Icons.volume_off, size: 18, color: Colors.red),
+                                      label: const Text('Stop / Mute', style: TextStyle(color: Colors.red)),
+                                      onPressed: _stopAudio,
+                                    ),
+                                ],
+                              ),
+                            ] else
                               ElevatedButton.icon(
-                                icon: const Icon(Icons.play_circle),
-                                label: const Text('🎬 वीडियो विज्ञापन देखकर अगला भाग खोलें'),
-                                onPressed: () {
-                                  SakhiAdManager.showRewarded(() async {
-                                    final prefs = await SharedPreferences.getInstance();
-                                    _unlocked.add(key);
-                                    await prefs.setStringList('unlocked_kahani_parts', _unlocked.toList());
-                                    if (mounted) setState(() {});
-                                  });
-                                },
-                              )
-                            else ...[
-                              Text(desc, style: const TextStyle(height: 1.5)),
-                              TextButton.icon(
-                                icon: const Icon(Icons.volume_up, size: 18),
-                                label: const Text('ऑडियो सुनें'),
-                                onPressed: () async {
-                                  await _tts.setLanguage('hi-IN');
-                                  await _tts.speak('$pTitle. $desc');
-                                },
-                              )
-                            ]
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade700, foregroundColor: Colors.white),
+                                icon: const Icon(Icons.play_circle_fill),
+                                label: const Text('Watch Short Ad to Unlock Part'),
+                                onPressed: () => SakhiAdManager.showRewarded(onReward: () { if (mounted) setState(() => _unlockedParts.add(key)); }),
+                              ),
                           ],
                         ),
                       );
-                    }).toList(),
+                    }),
                   ),
                 );
-              }).toList(),
+              },
             ),
           ),
         ],
@@ -5042,490 +5081,445 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
     );
   }
 }
-    class SakhiStoryRescuePage extends StatefulWidget {
+
+  // ==================== PART 3A: MERGE & RESCUE 3D GAME ====================
+class SakhiStoryRescuePage extends StatefulWidget {
   const SakhiStoryRescuePage({super.key});
   @override
   State<SakhiStoryRescuePage> createState() => _SakhiStoryRescuePageState();
 }
 
-class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage>
-    with SingleTickerProviderStateMixin {
-  List<dynamic> _stories = [];
-  Map<String, int> _progress = {};
-  int _coins = 100;
-  int _diamonds = 10;
+class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with SingleTickerProviderStateMixin {
+  int _coins = 200;
+  int _diamonds = 15;
+  int _level = 1;
+  int _taskStep = 0;
+  int? _selectedIdx;
+  bool _soundOn = true;
   late AnimationController _anim;
   final FlutterTts _tts = FlutterTts();
 
-  @override
-  void initState() {
-    super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
-      ..repeat(reverse: true);
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('story_progress_map');
-    _coins = prefs.getInt('sakhi_coins') ?? 100;
-    _diamonds = prefs.getInt('sakhi_diamonds') ?? 10;
-    if (raw != null) _progress = Map<String, int>.from(jsonDecode(raw));
-    try {
-      final res = await http.get(kContentJsonUri);
-      if (res.statusCode == 200) {
-        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-        if (mounted) {
-          setState(() {
-            _stories = list.where((e) => e['category'] == 'story_game').toList();
-          });
-        }
-      }
-    } catch (_) {}
-  }
-
-  String _imgUrl(String? raw) {
-    if (raw == null || raw.isEmpty) return '';
-    if (raw.startsWith('http')) return raw;
-    return 'https://$_ghHost/poojasingh-dev-create/womencare_sakhi/main/$raw';
-  }
-
-  void _playStage(Map<String, dynamic> st, int stageIdx) {
-    final stages = (st['stages'] ?? '').toString().split('|');
-    final task = stageIdx < stages.length ? stages[stageIdx] : 'नया मिशन';
-    final icons = ['🌸', '🔥', '💎', '👑', '🍵', '🕯️'];
-    final tiles = <String>[];
-    for (var ic in icons) {
-      tiles.addAll([ic, ic, ic]);
-    }
-    tiles.shuffle();
-    final tray = <String>[];
-    bool happy = false;
-    _tts.setLanguage('hi-IN');
-    _tts.speak('कृपया मदद करें! अगला मिशन है: $task');
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => StatefulBuilder(
-        builder: (ctx, setD) {
-          final img = _imgUrl((happy || stageIdx >= 5 ? st['img2'] : st['img1'])?.toString());
-          return AlertDialog(
-            title: Text('${st['title']} • चरण ${stageIdx + 1}/10', style: const TextStyle(fontSize: 15)),
-            content: SizedBox(
-              width: 320,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedBuilder(
-                    animation: _anim,
-                    builder: (_, child) => Transform.translate(
-                      offset: Offset(happy ? 0 : sin(_anim.value * pi * 2) * 2, happy ? -_anim.value * 5 : 0),
-                      child: child,
-                    ),
-                    child: img.isNotEmpty
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.network(img, height: 150, width: double.infinity, fit: BoxFit.cover))
-                        : const SizedBox.shrink(),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(happy ? '😄 वाह! "$task" पूरा हुआ!' : '😢 मिशन: $task',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: List.generate(tiles.length, (i) {
-                      return InkWell(
-                        onTap: () async {
-                          if (tray.length >= 6) return;
-                          SystemSound.play(SystemSoundType.click);
-                          final t = tiles[i];
-                          tiles.removeAt(i);
-                          tray.add(t);
-                          if (tray.where((e) => e == t).length >= 3) {
-                            int r = 0;
-                            tray.removeWhere((e) => e == t && r++ < 3);
-                          }
-                          if (tiles.isEmpty) {
-                            happy = true;
-                            _tts.speak('बहुत बढ़िया! यह चरण पूरा हो गया!');
-                            final prefs = await SharedPreferences.getInstance();
-                            final title = st['title'].toString();
-                            _progress[title] = max(_progress[title] ?? 0, stageIdx + 1);
-                            _coins += 50;
-                            _diamonds += 2;
-                            await prefs.setString('story_progress_map', jsonEncode(_progress));
-                            await prefs.setInt('sakhi_coins', _coins);
-                            await prefs.setInt('sakhi_diamonds', _diamonds);
-                            if (mounted) setState(() {});
-                          }
-                          setD(() {});
-                        },
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: Colors.pink.shade50, borderRadius: BorderRadius.circular(8)),
-                          child: Text(tiles[i], style: const TextStyle(fontSize: 20)),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('ट्रे (${tray.length}/6): ${tray.join(' ')}', style: const TextStyle(fontSize: 18)),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                  onPressed: () {
-                    _tts.stop();
-                    Navigator.pop(ctx);
-                  },
-                  child: Text(happy ? 'आगे बढ़ें 🎉' : 'बंद करें')),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    _tts.stop();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
-        title: Text('❄️ Story Rescue (🪙$_coins 💎$_diamonds)'),
-        ),
-      bottomNavigationBar: SakhiAdManager.bannerWidget(),
-
-      body: ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: _stories.length,
-        itemBuilder: (_, idx) {
-          final st = Map<String, dynamic>.from(_stories[idx]);
-          final title = (st['title'] ?? '').toString();
-          final done = _progress[title] ?? 0;
-          bool unlocked = idx == 0 || (_progress[(_stories[idx - 1]['title'] ?? '').toString()] ?? 0) >= 10;
-          final img = _imgUrl((done >= 10 ? st['img2'] : st['img1'])?.toString());
-          return Card(
-            margin: const EdgeInsets.only(bottom: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (img.isNotEmpty) Image.network(img, height: 170, width: double.infinity, fit: BoxFit.cover),
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Story ${idx + 1}: $title (${st['sub_category']})',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      const SizedBox(height: 4),
-                      Text((st['desc'] ?? '').toString()),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('चरण: $done / 10', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          ElevatedButton(
-                            onPressed: unlocked ? () => _playStage(st, done >= 10 ? 0 : done) : null,
-                            child: Text(unlocked ? 'खेलें ▶️' : 'लॉक 🔒'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-    class SakhiPuzzleClubPage extends StatefulWidget {
-  const SakhiPuzzleClubPage({super.key});
-  @override
-  State<SakhiPuzzleClubPage> createState() => _SakhiPuzzleClubPageState();
-}
-
-class _SakhiPuzzleClubPageState extends State<SakhiPuzzleClubPage> {
-  List<int> _tiles = List<int>.of(<int>[2, 5, 1, 7, 0, 3, 4, 8, 6]);
-  
-  final _wordCtrl = TextEditingController();
-  int _wIdx = 0;
-  final _words = [
-    {'h': '🌸 भारत का राष्ट्रीय पुष्प', 'w': 'कमल'},
-    {'h': '🪔 दीपावली का प्रकाश', 'w': 'दीपक'},
-    {'h': '👑 राजा का आभूषण', 'w': 'मुकुट'},
-    {'h': '🌈 बारिश के बाद आसमान में दिखने वाला', 'w': 'इंद्रधनुष'},
+  List<int?> _grid = List<int?>.filled(16, null);
+  final List<Map<String, dynamic>> _bubbles = [
+    {'label': '🪙 +30', 'type': 'coin', 'val': 30, 'left': 22.0, 'top': 16.0},
+    {'label': '💎 +3', 'type': 'gem', 'val': 3, 'left': 230.0, 'top': 24.0},
   ];
 
-  @override
-  Widget build(BuildContext context) {
-    final icons = ['🌺', '🦋', '👑', '💎', '🪔', '🦚', '🍓', '🌈'];
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-        title: const Text('🧩 Sakhi Puzzle Club'),
-      ),bottomNavigationBar:
-      SakhiAdManager.bannerWidget(),
-    
+  final List<Map<String, dynamic>> _chapters = [
+    {
+      'title': '❄️ Find Shelter & Stay Alive',
+      'bgTop': const Color(0xFF1A237E),
+      'bgBot': const Color(0xFF3949AB),
+      'chain': ['🪵', '🔥', '🍲', '🏡'],
+      'chainNames': ['Wood', 'Campfire', 'Hot Soup', 'Warm Cabin'],
+      'tasks': [
+        {'goal': 'Merge Wood to light Campfire (🔥)!', 'needTier': 1, 'before': '🥶🏚️❄️', 'after': '🧣🏚️🔥'},
+        {'goal': 'Cook Hot Soup (🍲) for hungry kids!', 'needTier': 2, 'before': '🧣🏚️🔥', 'after': '😋🍲🔥'},
+        {'goal': 'Restore Warm Cabin (🏡) completely!', 'needTier': 3, 'before': '😋🍲🔥', 'after': '🥰🏡✨'},
+      ],
+    },
+    {
+      'title': '🍳 Kitchen Clean Up & Makeover!',
+      'bgTop': const Color(0xFF006064),
+      'bgBot': const Color(0xFF00838F),
+      'chain': ['🧽', '🫧', '🧹', '✨'],
+      'chainNames': ['Sponge', 'Soap Foam', 'Broom', 'Sparkling Kitchen'],
+      'tasks': [
+        {'goal': 'Merge Sponges into Soap Foam (🫧)!', 'needTier': 1, 'before': '😱🍳💦', 'after': '🙂🫧🍳'},
+        {'goal': 'Upgrade to Magic Broom (🧹)!', 'needTier': 2, 'before': '🙂🫧🍳', 'after': '😊🧹🍳'},
+        {'goal': 'Make Kitchen Sparkle (✨)!', 'needTier': 3, 'before': '😊🧹🍳', 'after': '🤩👩‍🍳✨'},
+      ],
+    },
+    {
+      'title': '🌸 Frost Valley Garden & Wedding',
+      'bgTop': const Color(0xFF880E4F),
+      'bgBot': const Color(0xFFC2185B),
+      'chain': ['🌱', '🌷', '💐', '👑'],
+      'chainNames': ['Seed', 'Tulip', 'Bouquet', 'Royal Mandap'],
+      'tasks': [
+        {'goal': 'Grow Blooming Tulips (🌷)!', 'needTier': 1, 'before': '🥀🍂💔', 'after': '🌷🌿🙂'},
+        {'goal': 'Craft Bridal Bouquet (💐)!', 'needTier': 2, 'before': '🌷🌿🙂', 'after': '💐💃😊'},
+        {'goal': 'Unlock Royal Mandap (👑)!', 'needTier': 3, 'before': '💐💃😊', 'after': '👰🏰🎉'},
+      ],
+    },
+  ];
+    @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
+    _tts.setLanguage('hi-IN');
+    _tts.setSpeechRate(0.45);
+    _loadData();
+    _setupBoard();
+  }
 
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('🔢 रंगीन इमेज स्लाइडिंग पज़ल:',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 10),
-          Center(
-            child: SizedBox(
-              width: 240,
-              height: 240,
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3, crossAxisSpacing: 4, mainAxisSpacing: 4),
-                itemCount: 9,
-                itemBuilder: (_, i) {
-                  final v = _tiles[i];
-                  return InkWell(
-                    onTap: () {
-                      final empty = _tiles.indexOf(0);
-                      if (((i ~/ 3) - (empty ~/ 3)).abs() +
-                              ((i % 3) - (empty % 3)).abs() ==
-                          1) {
-                        setState(() {
-                          _tiles[empty] = _tiles[i];
-                          _tiles[i] = 0;
-                        });
-                      }
-                    },
-                    child: Container(
-                      color: v == 0 ? Colors.grey.shade300 : Colors.teal,
-                      alignment: Alignment.center,
-                      child: v == 0
-                          ? const SizedBox.shrink()
-                          : Text('${icons[v - 1]}\n$v',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold)),
-                    ),
-                  );
+  Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _coins = prefs.getInt('sakhi_coins') ?? 200;
+        _diamonds = prefs.getInt('sakhi_diamonds') ?? 15;
+        _level = prefs.getInt('sakhi_story_lvl') ?? 1;
+      });
+    }
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('sakhi_coins', _coins);
+    await prefs.setInt('sakhi_diamonds', _diamonds);
+    await prefs.setInt('sakhi_story_lvl', _level);
+  }
+
+  void _setupBoard() {
+    final fresh = List<int?>.filled(16, null);
+    final spots = List<int>.generate(16, (i) => i)..shuffle(Random());
+    for (int i = 0; i < 10; i++) {
+      fresh[spots[i]] = i < 7 ? 0 : 1;
+    }
+    setState(() { _grid = fresh; _taskStep = 0; _selectedIdx = null; });
+    final chap = _chapters[(_level - 1) % _chapters.length];
+    final tasks = chap['tasks'] as List;
+    if (_soundOn) _tts.speak('Level $_level! ${tasks[0]['goal']}');
+  }
+
+  void _spawnItems() {
+    if (_coins < 15) {
+      SakhiAdManager.showRewarded(onReward: () { setState(() => _coins += 60); _saveData(); });
+      return;
+    }
+    final empty = <int>[];
+    for (int i = 0; i < 16; i++) { if (_grid[i] == null) empty.add(i); }
+    if (empty.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Board full! Merge matching items first.')));
+      return;
+    }
+    empty.shuffle();
+    setState(() {
+      _coins -= 15;
+      for (int k = 0; k < min(3, empty.length); k++) { _grid[empty[k]] = 0; }
+    });
+    _saveData();
+  }
+
+  void _handleMerge(int from, int to) {
+    if (from == to) return;
+    final a = _grid[from], b = _grid[to];
+    if (a == null) return;
+    if (b == null) { setState(() { _grid[to] = a; _grid[from] = null; _selectedIdx = null; }); return; }
+    if (a == b && a < 3) {
+      if (_soundOn) SystemSound.play(SystemSoundType.click);
+      final newTier = a + 1;
+      setState(() { _grid[to] = newTier; _grid[from] = null; _selectedIdx = null; _coins += 10 * newTier; });
+      _checkTaskComplete(newTier);
+      _saveData();
+    } else {
+      setState(() => _selectedIdx = to);
+    }
+  }
+    void _checkTaskComplete(int createdTier) {
+    final chap = _chapters[(_level - 1) % _chapters.length];
+    final tasks = chap['tasks'] as List;
+    if (_taskStep >= tasks.length) return;
+    final need = tasks[_taskStep]['needTier'] as int;
+
+    if (createdTier >= need) {
+      setState(() {
+        _taskStep++;
+        _coins += 35;
+        _bubbles.add({
+          'label': _taskStep % 2 == 0 ? '💎 +4' : '🪙 +40',
+          'type': _taskStep % 2 == 0 ? 'gem' : 'coin',
+          'val': _taskStep % 2 == 0 ? 4 : 40,
+          'left': 125.0,
+          'top': 20.0,
+        });
+      });
+      if (_taskStep >= tasks.length) {
+        if (_soundOn) _tts.speak('Shabaash! Level $_level complete! Rescue successful!');
+        _showLevelWin();
+      } else {
+        if (_soundOn) _tts.speak('Great job! Next: ${tasks[_taskStep]['goal']}');
+      }
+    }
+  }
+
+  void _popBubble(int idx) {
+    final b = _bubbles[idx];
+    setState(() {
+      if (b['type'] == 'coin') { _coins += b['val'] as int; }
+      else { _diamonds += b['val'] as int; }
+      _bubbles.removeAt(idx);
+    });
+    _saveData();
+  }
+
+  void _showLevelWin() {
+    final chap = _chapters[(_level - 1) % _chapters.length];
+    final lastTask = (chap['tasks'] as List).last;
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFF311B92), Color(0xFFE91E63)]),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(lastTask['after'], style: const TextStyle(fontSize: 54)),
+            const SizedBox(height: 8),
+            Text('🎉 Rescue Complete (Level $_level)!', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('Bonus Reward: +60 🪙 & +5 💎', style: TextStyle(color: Colors.amberAccent, fontSize: 15)),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                icon: const Icon(Icons.play_arrow_rounded, size: 28),
+                label: Text('Play Level ${_level + 1} Now', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                onPressed: () {
+                  Navigator.pop(context);
+                  setState(() { _coins += 60; _diamonds += 5; _level++; });
+                  _saveData();
+                  _setupBoard();
                 },
               ),
             ),
-          ),
-          const Divider(height: 30),
-          Text('🔤 हिंदी शब्द पहेली: ${_words[_wIdx]['h']}',
-              style:
-                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 8),
-          TextField(
-              controller: _wordCtrl,
-              decoration:
-                  const InputDecoration(hintText: 'सही हिंदी शब्द लिखें...')),
-          const SizedBox(height: 8),
-          ElevatedButton(
-            onPressed: () {
-              if (_wordCtrl.text.trim() == _words[_wIdx]['w']) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('🎉 बिल्कुल सही जवाब!')));
-                setState(() {
-                  _wIdx = (_wIdx + 1) % _words.length;
-                  _wordCtrl.clear();
-                });
-              }
-            },
-            child: const Text('जांचें'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-   class SecretAdminDealAdderPage extends StatefulWidget {
-  const SecretAdminDealAdderPage({super.key});
-  @override
-  State<SecretAdminDealAdderPage> createState() => _SecretAdminDealAdderPageState();
-}
-
-class _SecretAdminDealAdderPageState extends State<SecretAdminDealAdderPage> {
-  final _titleCtrl = TextEditingController();
-  final _tagCtrl = TextEditingController();
-  final _imgCtrl = TextEditingController();
-  final _linkCtrl = TextEditingController();
-  String _store = 'Meesho';
-  String _sub = 'पर्स व पोटली';
-
-  String get _code =>
-      '  ,{\n    "category": "deals",\n    "sub_category": "$_sub",\n    "store": "$_store",\n    "title": "${_titleCtrl.text.trim()}",\n    "tag": "${_tagCtrl.text.trim()}",\n    "img1": "${_imgCtrl.text.trim()}",\n    "link": "${_linkCtrl.text.trim()}"\n  }';
 
   @override
+  void dispose() { _anim.dispose(); _tts.stop(); super.dispose(); }
+    @override
   Widget build(BuildContext context) {
+    final chap = _chapters[(_level - 1) % _chapters.length];
+    final tasks = chap['tasks'] as List;
+    final curTask = tasks[min(_taskStep, tasks.length - 1)];
+    final chain = chap['chain'] as List<String>;
+    final chainNames = chap['chainNames'] as List<String>;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('⚡ वन-क्लिक एडमिन डील ऐडर')),
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          DropdownButtonFormField<String>(
-            value: _store,
-            items: ['Meesho', 'Nykaa', 'FirstCry', 'Myntra', 'Best Deal']
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                .toList(),
-            onChanged: (v) => setState(() => _store = v!),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [chap['bgTop'] as Color, chap['bgBot'] as Color, const Color(0xFF120024)],
           ),
-          DropdownButtonFormField<String>(
-            value: _sub,
-            items: ['पर्स व पोटली', 'ज्वैलरी सेट', 'ब्यूटी व मेकअप', 'साड़ी व कुर्ती', 'बेबी व मॉम केयर (FirstCry)']
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                .toList(),
-            onChanged: (v) => setState(() => _sub = v!),
-          ),
-          TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'प्रोडक्ट नाम'), onChanged: (_) => setState(() {})),
-          TextField(controller: _tagCtrl, decoration: const InputDecoration(labelText: 'कीमत / टैग'), onChanged: (_) => setState(() {})),
-          TextField(controller: _imgCtrl, decoration: const InputDecoration(labelText: 'इमेज लिंक'), onChanged: (_) => setState(() {})),
-          TextField(controller: _linkCtrl, decoration: const InputDecoration(labelText: 'कमीशन लिंक'), onChanged: (_) => setState(() {})),
-          const SizedBox(height: 12),
-          SelectableText(_code, style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.copy),
-            label: const Text('कोड कॉपी करें और GitHub content.json खोलें'),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: _code));
-              await launchUrl(
-                Uri.https('github.com', '/poojasingh-dev-create/womencare_sakhi/edit/main/content.json'),
-                mode: LaunchMode.externalApplication,
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-   class SakhiBoutiquePage extends StatefulWidget {
-  const SakhiBoutiquePage({super.key});
-  @override
-  State<SakhiBoutiquePage> createState() => _SakhiBoutiquePageState();
-}
-
-class _SakhiBoutiquePageState extends State<SakhiBoutiquePage> {
-  int _coins = 100;
-  int _diamonds = 10;
-  List<String> _owned = [];
-  String _equipped = 'सादा पहनावा';
-
-  final List<Map<String, dynamic>> _items = [
-    {'name': '👑 शाही लाल ब्राइडल लहंगा', 'cost': 150, 'diamond': false},
-    {'name': '🧥 विंटर फ़र जैकेट व स्कार्फ़', 'cost': 100, 'diamond': false},
-    {'name': '🍲 गरम सूप व केसर दूध दावत', 'cost': 60, 'diamond': false},
-    {'name': '🐶 प्यारा गोल्डन पिल्ला (Pet)', 'cost': 15, 'diamond': true},
-    {'name': '🦚 जादुई मोर पंख मुकुट', 'cost': 25, 'diamond': true},
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    setState(() {
-      _coins = p.getInt('sakhi_coins') ?? 100;
-      _diamonds = p.getInt('sakhi_diamonds') ?? 10;
-      _owned = p.getStringList('sakhi_owned_items') ?? [];
-      _equipped = p.getString('sakhi_equipped') ?? 'सादा पहनावा';
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.pink,
-        foregroundColor: Colors.white,
-        title: Text('👗 सखी बुटीक शॉप (🪙$_coins 💎$_diamonds)'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: () => Share.share(
-                '🌸 SheCare Sakhi ऐप पर 3D स्टोरी गेम खेलें और अपनी डॉल सजाएं! डाउनलोड करें: https://google.com'),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SakhiAdManager.bannerWidget(),
-
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [
-          Card(
-            color: Colors.pink.shade50,
-            child: ListTile(
-              leading: const Text('👸', style: TextStyle(fontSize: 34)),
-              title: const Text('वर्तमान पहनावा / साथी:'),
-              subtitle: Text(_equipped, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.pink)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ..._items.map((it) {
-            final name = it['name'] as String;
-            final cost = it['cost'] as int;
-            final isDia = it['diamond'] as bool;
-            final bought = _owned.contains(name);
-            return Card(
-              child: ListTile(
-                title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(bought ? (_equipped == name ? '✅ पहना हुआ है' : 'खरीदा गया') : '${isDia ? "💎" : "🪙"} $cost'),
-                trailing: ElevatedButton(
-                  onPressed: () async {
-                    final p = await SharedPreferences.getInstance();
-                    if (bought) {
-                      await p.setString('sakhi_equipped', name);
-                      setState(() => _equipped = name);
-                      return;
-                    }
-                    if (isDia && _diamonds >= cost) {
-                      _diamonds -= cost;
-                      await p.setInt('sakhi_diamonds', _diamonds);
-                    } else if (!isDia && _coins >= cost) {
-                      _coins -= cost;
-                      await p.setInt('sakhi_coins', _coins);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('गेम जीतकर और कॉइन/डायमंड कमाएं!')),
-                      );
-                      return;
-                    }
-                    _owned.add(name);
-                    await p.setStringList('sakhi_owned_items', _owned);
-                    await p.setString('sakhi_equipped', name);
-                    setState(() => _equipped = name);
-                  },
-                  child: Text(bought ? 'चुनें' : 'खरीदें'),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  children: [
+                    IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(20)),
+                      child: Text('LVL $_level', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber)),
+                      child: Text('🪙 $_coins  💎 $_diamonds', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+                    ),
+                    IconButton(
+                      icon: Icon(_soundOn ? Icons.volume_up : Icons.volume_off, color: Colors.white),
+                      onPressed: () { setState(() => _soundOn = !_soundOn); if (!_soundOn) _tts.stop(); },
+                    ),
+                  ],
                 ),
               ),
-            );
-          }),
-        ],
+              SizedBox(
+                height: 145,
+                child: Stack(
+                  children: [
+                    AnimatedBuilder(
+                      animation: _anim,
+                      builder: (_, __) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: Colors.amberAccent.withOpacity(0.6), width: 1.5),
+                        ),
+                        child: Row(
+                          children: [
+                            Transform.translate(
+                              offset: Offset(0, sin(_anim.value * pi * 2) * 5),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(18)),
+                                child: Text(_taskStep >= tasks.length ? curTask['after'] : curTask['before'], style: const TextStyle(fontSize: 36)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(chap['title'], style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 14.5)),
+                                  const SizedBox(height: 4),
+                                  Text(curTask['goal'], style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.3)),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: LinearProgressIndicator(value: _taskStep / tasks.length, minHeight: 8, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ...List.generate(_bubbles.length, (bIdx) {
+                      final b = _bubbles[bIdx];
+                      return Positioned(
+                        left: b['left'] as double,
+                        top: b['top'] as double,
+                        child: GestureDetector(
+                          onTap: () => _popBubble(bIdx),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(colors: [Colors.white.withOpacity(0.8), Colors.cyanAccent.withOpacity(0.45)]),
+                              border: Border.all(color: Colors.white, width: 1.5),
+                              boxShadow: const [BoxShadow(color: Colors.cyanAccent, blurRadius: 8)],
+                            ),
+                            child: Text(b['label'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10.5, color: Colors.black)),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+                            Container(
+                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: List.generate(4, (i) => Row(
+                    children: [
+                      Column(
+                        children: [
+                          Text(chain[i], style: const TextStyle(fontSize: 20)),
+                          Text(chainNames[i], style: const TextStyle(color: Colors.white70, fontSize: 9.5)),
+                        ],
+                      ),
+                      if (i < 3) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.arrow_forward_ios, color: Colors.amber, size: 12)),
+                    ],
+                  )),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Container(
+                    width: 310,
+                    height: 310,
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4E342E),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: Colors.amber, width: 2.5),
+                      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 6))],
+                    ),
+                    child: GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 7, mainAxisSpacing: 7),
+                      itemCount: 16,
+                      itemBuilder: (_, idx) {
+                        final tier = _grid[idx];
+                        final isSel = _selectedIdx == idx;
+                        return DragTarget<int>(
+                          onAcceptWithDetails: (details) => _handleMerge(details.data, idx),
+                          builder: (ctx, cand, rej) {
+                            final tileBox = GestureDetector(
+                              onTap: () {
+                                if (_selectedIdx == null) { if (tier != null) setState(() => _selectedIdx = idx); }
+                                else if (_selectedIdx == idx) { setState(() => _selectedIdx = null); }
+                                else { _handleMerge(_selectedIdx!, idx); }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                decoration: BoxDecoration(
+                                  color: tier == null ? const Color(0xFF6D4C41) : (isSel ? Colors.amber.shade200 : const Color(0xFFFFF8E1)),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: cand.isNotEmpty || isSel ? Colors.amberAccent : Colors.brown.shade300, width: isSel ? 2.5 : 1.2),
+                                ),
+                                child: tier == null ? const SizedBox.shrink() : Stack(
+                                  children: [
+                                    Center(child: Text(chain[tier], style: const TextStyle(fontSize: 32))),
+                                    Positioned(
+                                      right: 4, bottom: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                        decoration: BoxDecoration(color: Colors.deepPurple, borderRadius: BorderRadius.circular(6)),
+                                        child: Text('L${tier + 1}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                            if (tier == null) return tileBox;
+                            return Draggable<int>(
+                              data: idx,
+                              feedback: Material(color: Colors.transparent, child: Text(chain[tier], style: const TextStyle(fontSize: 44))),
+                              childWhenDragging: Container(decoration: BoxDecoration(color: const Color(0xFF5D4037), borderRadius: BorderRadius.circular(14))),
+                              child: tileBox,
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                        icon: const Icon(Icons.add_box_rounded),
+                        label: Text('Spawn ${chain[0]} (15 🪙)', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        onPressed: _spawnItems,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                      icon: const Icon(Icons.play_circle_fill),
+                      label: const Text('+60 🪙', style: TextStyle(fontWeight: FontWeight.bold)),
+                      onPressed: () => SakhiAdManager.showRewarded(onReward: () { setState(() => _coins += 60); _saveData(); }),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
+  
