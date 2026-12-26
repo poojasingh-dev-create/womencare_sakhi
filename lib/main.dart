@@ -267,7 +267,7 @@ class SakhiAdManager {
     static Widget bannerWidget() => const SakhiBannerWidget();
 
   }  
-  }
+  
 
 class SakhiBannerWidget extends StatefulWidget {
   const SakhiBannerWidget({super.key});
@@ -5213,6 +5213,7 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage>
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
         title: Text('❄️ Story Rescue (🪙$_coins 💎$_diamonds)'),
+        ),
       bottomNavigationBar: SakhiAdManager.bannerWidget(),
 
       body: ListView.builder(
