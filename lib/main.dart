@@ -628,17 +628,12 @@ _loadLiveQuotes();
   Widget build(BuildContext context) {
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
-        {'title': '❄️ Sakhi Story Rescue (3D)', 'icon': '🏰', 'page': const SakhiStoryRescuePage()},
-       {'title': '🧩 Sakhi Puzzle Club', 'icon': '🎮', 'page': const SakhiPuzzleClubPage()},
-       {'title': '📖 सखी कहानियाँ (ऑडियो)', 'icon': '📚', 'page': const SakhiKahaniyaPage()},
-       {'title': '🤰 प्रेग्नेंसी केयर', 'icon': '🩺', 'page': const SakhiCareGuidePage(isPregnancy: true)},
-       {'title': '👶 बेबी केयर व आहार', 'icon': '🍼', 'page': const SakhiCareGuidePage(isPregnancy: false)},
-        {'title': '👗 सखी बुटीक व शेयर', 'icon': '👑', 'page': const SakhiBoutiquePage()},
-  {'title': '⚡ एडमिन डील ऐडर', 'icon': '➕', 'page': const SecretAdminDealAdderPage()},
-      
-            {'title': '🛍️ सखी शॉपिंग डील्स (Meesho, Flipkart, Amazon)', 'icon': '🛍️', 'page': const SakhiDealsPage()},
-      
-        {'title': '🤖 सखी AI', 'icon': '🤖', 'page': const SakhiAIPage()},
+      {'title': '❄️ Merge & Rescue 3D', 'icon': '🏰', 'page': const SakhiStoryRescuePage()},
+      {'title': '📖 Sakhi Kahaniya (Audio)', 'icon': '🎧', 'page': const SakhiKahaniyaPage()},
+      {'title': '🤰 Pregnancy & Baby Care', 'icon': '👶', 'page': const SakhiCareGuidePage(isPregnancy: true)},
+      {'title': '🛍️ Shopping Deals (Meesho, Flipkart, Amazon)', 'icon': '🏷️', 'page': const SakhiDealsPage()},
+      {'title': '🤖 Sakhi AI Assistant', 'icon': '💬', 'page': const SakhiAIPage()},
+
     
      {'title': t['alarm']!, 'icon': '⏰', 'page': const AlarmPage()},
       {'title': t['water']!, 'icon': '🥤', 'page': const WaterPage()},
@@ -1388,7 +1383,8 @@ class _SmartContentPageState extends State<SmartContentPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if ((item['ing'] ?? '').isNotEmpty) ...[Container(width: double.infinity, padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)), child: Text("📌 मुख्य सामग्री / हाइलाइट्स:\n${item['ing']!}", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))), const SizedBox(height: 10)],
-                              if ((item['steps'] ?? '').isNotEmpty) Text("📝 बनाने की विधि / विवरण:\n${item['steps']!}", style: const TextStyle(fontSize: 14, height: 1.45)),
+                              if ((item['steps'] ?? '').isNotEmpty) Text('${widget.storageKey == 'recipe' ? '📝 बनाने की विधि:' : '✨ संपूर्ण विवरण व जानकारी:'}\n${item['steps']}', style: const TextStyle(fontSize: 13.5, height: 1.5)),
+
                               if ((item['yt'] ?? '').isNotEmpty) ...[const SizedBox(height: 10), ElevatedButton.icon(style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), onPressed: () => _playVideoInApp(item['yt']!), icon: const Icon(Icons.play_circle_fill), label: const Text('ऐप में वीडियो देखें ▶️'))]
                             ],
                           ),
