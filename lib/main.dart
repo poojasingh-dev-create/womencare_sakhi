@@ -3965,9 +3965,11 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
             .map((e) => {'q': (e['title'] ?? '').toString(), 'a': (e['steps'] ?? e['ans'] ?? '').toString()})
             .where((m) => m['q']!.isNotEmpty && m['a']!.isNotEmpty)
             .toList();
-        if (live.isNotEmpty && mounted) {
-          setState(() => paheliyan = live);
+                if (live.isNotEmpty && mounted) {
+          live.shuffle();
+          setState(() { paheliyan = live; idx = 0; });
         }
+
       }
     } catch (_) {}
   }
@@ -3979,6 +3981,8 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('🧠 मज़ेदार हिंदी पहेली'), backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white),
+            bottomNavigationBar: SakhiAdManager.bannerWidget(),
+      
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -4663,7 +4667,36 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
   Widget build(BuildContext context) {
     final filtered = selectedCat == 'सभी' ? deals : deals.where((d) => d['cat'] == selectedCat).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('🛍️ सखी शॉपिंग डील्स'), backgroundColor: Colors.pink.shade700, foregroundColor: Colors.white),
+      appBar: AppBar(
+        title: GestureDetector(
+          onLongPress: () {
+            final pinCtrl = TextEditingController();
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('🔒 Admin PIN'),
+                content: TextField(controller: pinCtrl, keyboardType: TextInputType.number, obscureText: true, decoration: const InputDecoration(hintText: 'Enter 4-digit PIN')),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      if (pinCtrl.text.trim() == '1992') {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const SecretAdminDealAdderPage()));
+                      }
+                    },
+                    child: const Text('Unlock'),
+                  ),
+                ],
+              ),
+            );
+          },
+          child: const Text('🛍️ Shopping Deals'),
+        ),
+        backgroundColor: Colors.pink.shade700,
+        foregroundColor: Colors.white,
+      ),
+      bottomNavigationBar: SakhiAdManager.bannerWidget(),
+
       body: Column(
         children: [
           Container(
@@ -5516,4 +5549,60 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
   }
 }
 
+class SecretAdminDealAdderPage extends StatefulWidget {
+  const SecretAdminDealAdderPage({super.key});
+  @override
+  State<SecretAdminDealAdderPage> createState() => _SecretAdminDealAdderPageState();
+}
+
+class _SecretAdminDealAdderPageState extends State<SecretAdminDealAdderPage> {
+  final _titleCtrl = TextEditingController();
+  final _tagCtrl = TextEditingController();
+  final _imgCtrl = TextEditingController();
+  final _linkCtrl = TextEditingController();
+  String _store = 'Meesho';
+  String _subCat = 'पर्स व पोटली';
+
+  String get _generatedJson =>
+      ',{\n  "category": "deals",\n  "sub_category": "$_subCat",\n  "store": "$_store",\n  "title": "${_titleCtrl.text.trim()}",\n  "tag": "${_tagCtrl.text.trim()}",\n  "img1": "${_imgCtrl.text.trim()}",\n  "link": "${_linkCtrl.text.trim()}"\n}';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: const Color(0xFFE91E63), foregroundColor: Colors.white, title: const Text('⚡ Secret Admin Deal Adder')),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          DropdownButtonFormField<String>(
+            value: _store,
+            items: ['Meesho', 'Flipkart', 'Amazon', 'Myntra'].map((e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(),
+            onChanged: (v) => setState(() => _store = v ?? 'Meesho'),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: _subCat,
+            items: ['पर्स व पोटली', 'ज्वेलरी व कंगन', 'साड़ी व सूट', 'ब्यूटी व स्किनकेयर', 'किचन व होम', 'किड्स व बेबी'].map((e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(),
+            onChanged: (v) => setState(() => _subCat = v ?? 'पर्स व पोटली'),
+          ),
+          TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Product Name'), onChanged: (_) => setState(() {})),
+          TextField(controller: _tagCtrl, decoration: const InputDecoration(labelText: 'Price / Tag (e.g. ₹299 • 60% OFF)'), onChanged: (_) => setState(() {})),
+          TextField(controller: _imgCtrl, decoration: const InputDecoration(labelText: 'Image URL'), onChanged: (_) => setState(() {})),
+          TextField(controller: _linkCtrl, decoration: const InputDecoration(labelText: 'Affiliate Commission Link'), onChanged: (_) => setState(() {})),
+          const SizedBox(height: 14),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)), child: SelectableText(_generatedJson, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.copy),
+            label: const Text('Copy JSON & Open GitHub content.json'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: _generatedJson));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ JSON Copied!')));
+              launchUrl(Uri.parse('https://github.com'), mode: LaunchMode.externalApplication);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
 
