@@ -1304,6 +1304,8 @@ class _SmartContentPageState extends State<SmartContentPage> {
         IconButton(icon: const Icon(Icons.refresh), tooltip: 'Sync Live Content', onPressed: () => _loadAndSyncItems(showToast: true)),
         IconButton(icon: const Icon(Icons.add_circle, size: 28), onPressed: _openAddDialog),
       ]),
+            bottomNavigationBar: SakhiAdManager.bannerWidget(),
+      
       body: Column(
         children: [
           Padding(
@@ -2305,6 +2307,8 @@ class _BudgetPageState extends State<BudgetPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('💰 Smart Budget'), backgroundColor: Colors.teal, foregroundColor: Colors.white),
+            bottomNavigationBar: SakhiAdManager.bannerWidget(),
+      
       body: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -2557,6 +2561,9 @@ class _GroceryPageState extends State<GroceryPage> {
             ),
         ],
       ),
+            bottomNavigationBar: SakhiAdManager.bannerWidget(),
+
+      
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -2824,6 +2831,9 @@ class _SakhiAIPageState extends State<SakhiAIPage> {
           IconButton(icon: Icon(voiceOn ? Icons.volume_up : Icons.volume_off), onPressed: () => setState(() => voiceOn = !voiceOn)),
         ],
       ),
+            bottomNavigationBar: SakhiAdManager.bannerWidget(),
+
+      
       body: Column(
         children: [
           Expanded(
@@ -3229,6 +3239,7 @@ class _JapMalaPageState extends State<JapMalaPage> {
   }
 }
        
+// ==================== FULL-SCREEN DREAM GARDEN (MODERN HINGLISH + BANNER AD) ====================
 class VirtualGardenPage extends StatefulWidget {
   const VirtualGardenPage({super.key});
   @override
@@ -3237,7 +3248,7 @@ class VirtualGardenPage extends StatefulWidget {
 
 class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProviderStateMixin {
   int plantIndex = 0;
-  int dayProgress = 0; // 0 से 10 दिन तक विकास
+  int dayProgress = 0;
   int bonusDrops = 0;
   int lastWaterMs = 0;
   int basketCount = 0;
@@ -3248,59 +3259,54 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
 
   final List<Map<String, dynamic>> plants = [
     {
-      'name': '🌹 शाही गुलाब का बाग',
+      'name': '🌹 Royal Rose Garden',
       'prefix': 'garden',
       'itemEmoji': '🌹',
       'stages': [
-        'दिन 1–2: मिट्टी के गमले में गुलाब का बीज बोया गया',
-        'दिन 3–4: मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
-        'दिन 5–6: घना हरा गुलाब का पौधा बढ़ रहा है',
-        'दिन 7–8: पूरे पौधे पर ढेर सारी गुलाब की कलियाँ खिलीं!',
-        'दिन 9–10: वाह! पूरा पौधा महकते लाल गुलाबों से भर गया!'
+        'Day 1-2: Royal rose seeds planted in fresh soil!',
+        'Day 3-4: Cute green sprouts are popping up!',
+        'Day 5-6: Dense leafy rose bush is growing fast!',
+        'Day 7-8: Gorgeous red rose buds are blooming!',
+        'Day 9-10: Wow! Full royal garden blooming with roses!',
       ],
     },
     {
-      'name': '🥭 मीठे आम का पेड़',
+      'name': '🥭 Sweet Mango Orchard',
       'prefix': 'mango',
       'itemEmoji': '🥭',
       'stages': [
-        'दिन 1–2: मिट्टी में आम की गुठली बोई गई',
-        'दिन 3–4: नन्हा आम का अंकुर निकल आया!',
-        'दिन 5–6: हरा-भरा आम का पेड़ लहलहा रहा है',
-        'दिन 7–8: पूरे पेड़ की डालियों पर आम के बौर आ गए!',
-        'दिन 9–10: वाह! पूरा पेड़ रसीले मीठे पके आमों से लद गया!'
+        'Day 1-2: Sweet mango seed planted in garden!',
+        'Day 3-4: Tiny fresh mango sprout appeared!',
+        'Day 5-6: Lush green mango tree is swaying!',
+        'Day 7-8: Golden blossoms blooming on branches!',
+        'Day 9-10: Hurray! Tree loaded with ripe juicy mangoes!',
       ],
     },
     {
-      'name': '🍎 कश्मीरी सेब का पेड़',
+      'name': '🍎 Kashmiri Apple Tree',
       'prefix': 'apple',
       'itemEmoji': '🍎',
       'stages': [
-        'दिन 1–2: मिट्टी में सेब का बीज लगाया गया',
-        'दिन 3–4: नन्हा सेब का अंकुर उग आया!',
-        'दिन 5–6: घना हरा सेब का पेड़ बढ़ रहा है',
-        'दिन 7–8: पूरे पेड़ पर गुलाबी फूलों की बहार आ गई!',
-        'दिन 9–10: वाह! पूरा पेड़ लाल मीठे सेबों से लद गया!'
+        'Day 1-2: Kashmiri apple seed planted carefully!',
+        'Day 3-4: Fresh baby apple sprout came out!',
+        'Day 5-6: Healthy green apple tree growing tall!',
+        'Day 7-8: Pink & white blossoms filling the tree!',
+        'Day 9-10: Amazing! Crunchy red apples ready to harvest!',
       ],
     },
   ];
 
   String _photoUrl(String prefix, int stageIdx) {
     final num = (stageIdx + 1).clamp(1, 5);
-    return Uri.https(
-      ['raw', 'githubusercontent', 'com'].join('.'),
-      '/poojasingh-dev-create/womencare_sakhi/main/${prefix}_$num.jpg',
-    ).toString();
+    return Uri.https('raw.githubusercontent' '.com', '/poojasingh-dev-create/womencare_sakhi/main/${prefix}_$num.jpg').toString();
   }
-
-  @override
+    @override
   void initState() {
     super.initState();
     _waterCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
     _harvestCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
     _load();
     _loadExtraGardenPlants();
-  
   }
 
   @override
@@ -3312,275 +3318,186 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
 
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
-    setState(() {
-      plantIndex = p.getInt('vg_plant') ?? 0;
-      dayProgress = p.getInt('vg_days') ?? 0;
-      bonusDrops = p.getInt('vg_bonus') ?? 0;
-      lastWaterMs = p.getInt('vg_last_water') ?? 0;
-      basketCount = p.getInt('vg_basket') ?? 0;
-    });
-  }
-Future<void> _loadExtraGardenPlants() async {
-  try {
-    final res = await http.get(kContentJsonUri);
-    if (res.statusCode == 200) {
-      final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-      final extra = list.where((e) => e['category'] == 'garden_plants').toList();
-      if (extra.isNotEmpty && mounted) {
-        setState(() {
-          for (var p in extra) {
-            final pName = '🌸 ${p['title']}';
-            if (!plants.any((x) => x['name'] == pName)) {
-              plants.add({
-                'name': pName,
-                'prefix': (p['prefix'] ?? 'garden').toString(),
-                'itemEmoji': '🌸',
-                'stages': [
-                  'दिन 1-2: मिट्टी में ${p['title']} का बीज बोया गया!',
-                  'दिन 3-4: मिट्टी से नन्हा हरा अंकुर फूट पड़ा!',
-                  'दिन 5-6: अब यह शाही पौधा तेज़ी से बढ़ रहा है!',
-                  'दिन 7-8: पूरे पौधे पर सुगंधित कलियाँ खिलीं!',
-                  'दिन 9-10: वाह! पूरा बगीचा दिव्य फूलों की खुशबू से महक उठा!',
-                ],
-              });
-            }
-          }
-        });
-      }
+    if (mounted) {
+      setState(() {
+        plantIndex = p.getInt('garden_plant_idx') ?? 0;
+        dayProgress = p.getInt('garden_day') ?? 0;
+        bonusDrops = p.getInt('garden_bonus') ?? 0;
+        lastWaterMs = p.getInt('garden_last_water') ?? 0;
+        basketCount = p.getInt('garden_basket') ?? 0;
+      });
     }
-  } catch (_) {}
-}
+  }
 
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setInt('vg_plant', plantIndex);
-    await p.setInt('vg_days', dayProgress);
-    await p.setInt('vg_bonus', bonusDrops);
-    await p.setInt('vg_last_water', lastWaterMs);
-    await p.setInt('vg_basket', basketCount);
+    await p.setInt('garden_plant_idx', plantIndex);
+    await p.setInt('garden_day', dayProgress);
+    await p.setInt('garden_bonus', bonusDrops);
+    await p.setInt('garden_last_water', lastWaterMs);
+    await p.setInt('garden_basket', basketCount);
   }
 
-  Duration _remainingTime() {
-    final diff = DateTime.now().millisecondsSinceEpoch - lastWaterMs;
-    const dayMs = 24 * 60 * 60 * 1000;
-    if (diff >= dayMs) return Duration.zero;
-    return Duration(milliseconds: dayMs - diff);
-  }
-
-  Future<void> _waterPlant({bool useBonus = false}) async {
-    if (dayProgress >= 10 || isWatering) return;
-    if (useBonus) {
-      if (bonusDrops <= 0) return;
-    } else {
-      if (_remainingTime() > Duration.zero) return;
-    }
-
-    setState(() => isWatering = true);
-    HapticFeedback.mediumImpact();
-    await _waterCtrl.forward(from: 0);
-
-    setState(() {
-      isWatering = false;
-      if (useBonus) {
-        bonusDrops--;
-      } else {
-        lastWaterMs = DateTime.now().millisecondsSinceEpoch;
+  Future<void> _loadExtraGardenPlants() async {
+    try {
+      final res = await http.get(kContentJsonUri).timeout(const Duration(seconds: 6));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final extra = list.where((e) => (e['category'] ?? '').toString().toLowerCase() == 'garden_plants').toList();
+        if (extra.isNotEmpty && mounted) {
+          setState(() {
+            for (final item in extra) {
+              final title = (item['title'] ?? 'Special Plant').toString();
+              final desc = (item['desc'] ?? 'Beautiful blooming garden plant!').toString();
+              if (!plants.any((p) => p['name'] == title)) {
+                plants.add({
+                  'name': title,
+                  'prefix': 'garden',
+                  'itemEmoji': '🌺',
+                  'stages': [
+                    'Day 1-2: $title seeds planted in soil!',
+                    'Day 3-4: Cute green sprouts growing!',
+                    'Day 5-6: Dense healthy leaves blooming!',
+                    'Day 7-8: Colorful buds opening up!',
+                    'Day 9-10: $desc',
+                  ],
+                });
+              }
+            }
+          });
+        }
       }
-      dayProgress = (dayProgress + 1).clamp(0, 10);
-    });
-    if (!useBonus) {
-      await schedule24HourReminder(
-        90101,
-        '💧 बगीचे में पानी देने का समय!',
-        'सखी, आपके प्यारे पौधे को आज का पानी देने का समय हो गया है 🌱',
-      );
+    } catch (_) {}
+  }
+
+  void _waterPlant() {
+    if (dayProgress >= 10) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final canFree = (now - lastWaterMs) >= 12 * 3600 * 1000;
+    if (!canFree && bonusDrops <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Watch a short ad to get +2 Water Drops!')));
+      return;
     }
-    await _save();
-  }
-
-  Future<void> _harvestAndNext() async {
-    if (isHarvesting) return;
-    setState(() => isHarvesting = true);
-    HapticFeedback.heavyImpact();
-    await _harvestCtrl.forward(from: 0);
-
     setState(() {
-      isHarvesting = false;
-      basketCount += 5;
-      dayProgress = 0;
-      plantIndex = (plantIndex + 1) % plants.length;
+      isWatering = true;
+      if (canFree) { lastWaterMs = now; } else { bonusDrops--; }
+      dayProgress = (dayProgress + 2).clamp(0, 10);
     });
-    await _save();
+    _save();
+    _waterCtrl.forward(from: 0).then((_) { if (mounted) setState(() => isWatering = false); });
   }
-    @override
+
+  void _harvest() {
+    if (dayProgress < 10) return;
+    setState(() { isHarvesting = true; basketCount += 5; dayProgress = 0; });
+    _save();
+    _harvestCtrl.forward(from: 0).then((_) { if (mounted) setState(() => isHarvesting = false); });
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🎉 Harvested +5 Fresh Items into your Basket!')));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final cur = plants[plantIndex];
+    final cur = plants[plantIndex % plants.length];
     final stageIdx = (dayProgress ~/ 2).clamp(0, 4);
-    final stageTexts = List<String>.from(cur['stages']);
-    final prefix = cur['prefix'] as String;
-    final rem = _remainingTime();
-    final canDailyWater = rem == Duration.zero && dayProgress < 10;
+    final imgUrl = _photoUrl(cur['prefix'] as String, stageIdx);
+    final stages = cur['stages'] as List<String>;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('🌿 मेरा शाही बगीचा'), backgroundColor: Colors.green.shade800, foregroundColor: Colors.white),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('पौधा ${plantIndex + 1}/3: ${cur['name']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green.shade900)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade100,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.amber.shade700),
-                  ),
-                  child: Text('🧺 कुल फसल: $basketCount', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.brown)),
-                ),
-              ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1B5E20))),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black54, Colors.transparent, Colors.black87]),
             ),
-            const SizedBox(height: 6),
-            Text('बोनस पानी की बूंदें: $bonusDrops 💧', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blue)),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.18), blurRadius: 14, spreadRadius: 2)],
-                border: Border.all(color: Colors.green.shade300, width: 1.5),
-              ),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
-                      height: 290,
-                      width: double.infinity,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 700),
-                            child: Image.network(
-                              _photoUrl(prefix, stageIdx),
-                              key: ValueKey('${prefix}_$stageIdx'),
-                              fit: BoxFit.cover,
-                              width: double.infinity,
-                              height: 290,
-                              loadingBuilder: (_, child, progress) => progress == null
-                                  ? child
-                                  : Container(
-                                      color: Colors.green.shade50,
-                                      alignment: Alignment.center,
-                                      child: const CircularProgressIndicator(color: Colors.green),
-                                    ),
-                            ),
-                          ),
-                          if (isWatering)
-                            AnimatedBuilder(
-                              animation: _waterCtrl,
-                              builder: (_, __) => CustomPaint(
-                                painter: _RealisticWateringPainter(_waterCtrl.value),
-                              ),
-                            ),
-                          if (isHarvesting)
-                            AnimatedBuilder(
-                              animation: _harvestCtrl,
-                              builder: (_, __) => CustomPaint(
-                                painter: _RealisticHarvestPainter(_harvestCtrl.value, plantIndex),
-                              ),
-                            ),
-                        ],
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(
+                    children: [
+                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white), onPressed: () => Navigator.pop(context)),
+                      const Text('🌸 My Dream Garden', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.lightGreenAccent)),
+                        child: Text('💧 $bonusDrops  |  🧺 $basketCount', style: const TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: 42,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    itemCount: plants.length,
+                    itemBuilder: (_, idx) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(plants[idx]['name'].toString()),
+                        selected: idx == (plantIndex % plants.length),
+                        onSelected: (_) { setState(() { plantIndex = idx; dayProgress = 0; }); _save(); },
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(stageTexts[stageIdx], textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: dayProgress / 10,
-                      minHeight: 11,
-                      color: Colors.green.shade700,
-                      backgroundColor: Colors.green.shade100,
-                    ),
+                ),
+                const Spacer(),
+                Container(
+                  margin: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.65),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: Colors.lightGreenAccent.withOpacity(0.6)),
                   ),
-                  const SizedBox(height: 6),
-                  Text('विकास यात्रा: दिन $dayProgress / 10 (${dayProgress * 10}%)', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black54)),
-                ],
-              ),
+                  child: Column(
+                    children: [
+                      Text('Growth Progress: $dayProgress / 10 Days', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+                      const SizedBox(height: 6),
+                      Text(stages[stageIdx], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.4)),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(value: dayProgress / 10, minHeight: 8, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(Colors.lightGreenAccent)),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(backgroundColor: dayProgress >= 10 ? Colors.amber : Colors.lightGreen.shade700, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
+                              icon: Icon(dayProgress >= 10 ? Icons.eco : Icons.water_drop),
+                              label: Text(dayProgress >= 10 ? 'Harvest Now!' : 'Water Plant', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              onPressed: dayProgress >= 10 ? _harvest : _waterPlant,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade700, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12)),
+                            icon: const Icon(Icons.play_circle_fill),
+                            label: const Text('+2 💧'),
+                            onPressed: () => SakhiAdManager.showRewarded(() { setState(() => bonusDrops += 2); _save(); }),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-                     const SizedBox(height: 16),
-            if (dayProgress >= 10)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange.shade800,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: isHarvesting ? null : _harvestAndNext,
-                icon: const Icon(Icons.spa),
-                label: const Text('✨ पकी फसल डलिया में सहेजें और नया पौधा लगाएं 🌱', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-              )
-            else ...[
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: canDailyWater ? Colors.green.shade700 : Colors.grey,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: canDailyWater ? () => _waterPlant(useBonus: false) : null,
-                icon: const Icon(Icons.water_drop),
-                label: Text(canDailyWater ? '💧 आज का पानी दें (अगला दिन)' : '⏳ अगला पानी ${rem.inHours} घंटे ${rem.inMinutes % 60} मिनट बाद'),
-              ),
-              const SizedBox(height: 10),
-              if (bonusDrops > 0)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade700,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 46),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () => _waterPlant(useBonus: true),
-                  icon: const Icon(Icons.bolt),
-                  label: Text('⚡ बोनस बूंद से अभी सींचें ($bonusDrops 💧 शेष)'),
-                ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 46),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                onPressed: () {
-                  SakhiAdManager.showRewarded(() async {
-                    setState(() => bonusDrops++);
-                    await _save();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(backgroundColor: Colors.blue, content: Text('🎁 +1 बोनस पानी की बूंद मिली!')),
-                      );
-                    }
-                  });
-                },
-                icon: const Icon(Icons.play_circle_fill, color: Colors.deepOrange),
-                label: const Text('🎬 रिवॉर्ड बूंद पाएं (+1 बूंद 💧)'),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
+      bottomNavigationBar: SakhiAdManager.bannerWidget(),
     );
   }
 }
+
 
 class _RealisticWateringPainter extends CustomPainter {
   final double t;
