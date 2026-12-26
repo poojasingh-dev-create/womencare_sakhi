@@ -262,10 +262,10 @@ class SakhiAdManager {
       loadRewarded();
     } else {
       loadRewarded();
-          
+    }   
         }
     static Widget bannerWidget() => const SakhiBannerWidget();
-
+}
   }  
   
 
@@ -5289,7 +5289,9 @@ class _SakhiPuzzleClubPageState extends State<SakhiPuzzleClubPage> {
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
         title: const Text('🧩 Sakhi Puzzle Club'),
-      ),bottomNavigationBar: SakhiAdManager.bannerWidget(),
+      ),bottomNavigationBar:
+      SakhiAdManager.bannerWidget(),
+    
 
       body: ListView(
         padding: const EdgeInsets.all(16),
