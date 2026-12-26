@@ -4762,6 +4762,7 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
       ),
     );
   }
+}
   // ==================== PART 1A: PREGNANCY & BABY CARE ====================
 class SakhiCareGuidePage extends StatefulWidget {
   final bool isPregnancy;
@@ -5065,7 +5066,8 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
                                 style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade700, foregroundColor: Colors.white),
                                 icon: const Icon(Icons.play_circle_fill),
                                 label: const Text('Watch Short Ad to Unlock Part'),
-                                onPressed: () => SakhiAdManager.showRewarded(onReward: () { if (mounted) setState(() => _unlockedParts.add(key)); }),
+                                onPressed: () => SakhiAdManager.showRewarded(onRewarded:
+                                                                            : () { if (mounted) setState(() => _unlockedParts.add(key)); }),
                               ),
                           ],
                         ),
@@ -5510,7 +5512,8 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       icon: const Icon(Icons.play_circle_fill),
                       label: const Text('+60 🪙', style: TextStyle(fontWeight: FontWeight.bold)),
-                      onPressed: () => SakhiAdManager.showRewarded(onReward: () { setState(() => _coins += 60); _saveData(); }),
+                      onPressed: () => SakhiAdManager.showRewarded(onRewarded:
+: () { setState(() => _coins += 60); _saveData(); }),
                     ),
                   ],
                 ),
