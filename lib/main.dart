@@ -4909,7 +4909,7 @@ class _SakhiCareGuidePageState extends State<SakhiCareGuidePage> {
     );
   }
 }
-  // ==================== PART 2A: SAKHI KAHANIYA (EXPRESSIVE SLOW AUDIO) ====================
+// ==================== SAKHI KAHANIYA (GROUPED BY STORY TITLE + EXPRESSIVE AUDIO) ====================
 class SakhiKahaniyaPage extends StatefulWidget {
   const SakhiKahaniyaPage({super.key});
   @override
@@ -4917,8 +4917,9 @@ class SakhiKahaniyaPage extends StatefulWidget {
 }
 
 class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
-  List<dynamic> _stories = [];
-  String _selectedCat = 'All';
+  Map<String, List<Map<String, dynamic>>> _groupedStories = {};
+  final Set<String> _writers = {'All'};
+  String _selectedWriter = 'All';
   bool _loading = true;
   final Set<String> _unlockedParts = {};
   final FlutterTts _tts = FlutterTts();
@@ -4967,7 +4968,19 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
       final res = await http.get(kContentJsonUri);
       if (res.statusCode == 200) {
         final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-        if (mounted) setState(() { _stories = list.where((e) => e['category'] == 'kahaniya').toList(); _loading = false; });
+        final map = <String, List<Map<String, dynamic>>>{};
+        final wSet = <String>{'All'};
+        for (final raw in list) {
+          if (raw['category'] == 'kahaniya') {
+            final item = Map<String, dynamic>.from(raw);
+            final writer = (item['sub_category'] ?? 'सखी विशेष').toString().trim();
+            final sTitle = (item['story_title'] ?? item['title'] ?? 'रोचक कहानी').toString().trim();
+            if (writer.isNotEmpty) wSet.add(writer);
+            map.putIfAbsent(sTitle, () => []).add(item);
+          }
+        }
+        map.forEach((_, parts) => parts.sort((a, b) => ((a['part_num'] ?? 1) as int).compareTo((b['part_num'] ?? 1) as int)));
+        if (mounted) setState(() { _groupedStories = map; _writers..clear()..addAll(wSet); _loading = false; });
         return;
       }
     } catch (_) {}
@@ -4976,10 +4989,12 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
 
   @override
   void dispose() { _stopRequested = true; _tts.stop(); super.dispose(); }
-    @override
+   @override
   Widget build(BuildContext context) {
-    final cats = <String>{'All', ..._stories.map((s) => (s['sub_category'] ?? '').toString().trim()).where((c) => c.isNotEmpty)};
-    final filtered = _selectedCat == 'All' ? _stories : _stories.where((s) => (s['sub_category'] ?? '').toString() == _selectedCat).toList();
+    final entries = _groupedStories.entries.where((e) {
+      if (_selectedWriter == 'All') return true;
+      return (e.value.first['sub_category'] ?? '').toString().trim() == _selectedWriter;
+    }).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAF5FF),
@@ -5000,33 +5015,35 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              children: cats.map((c) => Padding(
+              children: _writers.map((w) => Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(label: Text(c), selected: c == _selectedCat, onSelected: (_) => setState(() => _selectedCat = c)),
+                child: ChoiceChip(label: Text(w), selected: w == _selectedWriter, onSelected: (_) => setState(() => _selectedWriter = w)),
               )).toList(),
             ),
           ),
           Expanded(
             child: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(
               padding: const EdgeInsets.all(12),
-              itemCount: filtered.length,
+              itemCount: entries.length,
               itemBuilder: (_, idx) {
-                final st = filtered[idx];
-                final title = (st['title'] ?? '').toString();
-                final parts = (st['parts'] as List?) ?? [];
+                final storyTitle = entries[idx].key;
+                final parts = entries[idx].value;
+                final writer = (parts.first['sub_category'] ?? '').toString();
+                final cleanStoryName = storyTitle.replaceAll('($writer)', '').trim();
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: ExpansionTile(
                     initiallyExpanded: idx == 0,
-                    title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF4A148C))),
-                    subtitle: Text('${st['sub_category'] ?? ''} • ${parts.length} Parts', style: const TextStyle(fontSize: 12)),
+                    title: Text(cleanStoryName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5, color: Color(0xFF4A148C))),
+                    subtitle: Text('✍️ $writer • ${parts.length} Parts', style: TextStyle(fontSize: 12, color: Colors.purple.shade600)),
                     children: List.generate(parts.length, (pIdx) {
                       final p = parts[pIdx];
                       final key = '${idx}_$pIdx';
-                      final isFree = p['free'] == true || pIdx == 0 || _unlockedParts.contains(key);
+                      final isFree = p['is_locked'] != true || pIdx == 0 || _unlockedParts.contains(key);
                       final pTitle = (p['part_title'] ?? 'Part ${pIdx + 1}').toString();
-                      final pText = (p['text'] ?? '').toString();
+                      final pText = (p['desc'] ?? '').toString();
                       final isPlaying = _activeAudioId == key;
                       final paragraphs = pText.split('\n').where((x) => x.trim().isNotEmpty).toList();
 
@@ -5067,7 +5084,6 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
                                 icon: const Icon(Icons.play_circle_fill),
                                 label: const Text('Watch Short Ad to Unlock Part'),
                                 onPressed: () => SakhiAdManager.showRewarded(() { if (mounted) setState(() => _unlockedParts.add(key)); }),
-
                               ),
                           ],
                         ),
@@ -5083,6 +5099,7 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
     );
   }
 }
+
 
   // ==================== PART 3A: MERGE & RESCUE 3D GAME ====================
 class SakhiStoryRescuePage extends StatefulWidget {
