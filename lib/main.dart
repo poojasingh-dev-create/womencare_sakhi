@@ -266,9 +266,6 @@ class SakhiAdManager {
         }
     static Widget bannerWidget() => const SakhiBannerWidget();
 }
-  }  
-  
-
 class SakhiBannerWidget extends StatefulWidget {
   const SakhiBannerWidget({super.key});
   @override
