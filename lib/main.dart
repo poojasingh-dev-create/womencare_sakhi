@@ -5100,8 +5100,7 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
   }
 }
 
-
-  // ==================== PART 3A: MERGE & RESCUE 3D GAME ====================
+// ==================== FULL-SCREEN VIDEO-MOTION MERGE & RESCUE 3D (NO EMOJI TILES) ====================
 class SakhiStoryRescuePage extends StatefulWidget {
   const SakhiStoryRescuePage({super.key});
   @override
@@ -5118,69 +5117,66 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
   late AnimationController _anim;
   final FlutterTts _tts = FlutterTts();
 
+  static final String _imgBase = 'https://raw.githubusercontent' '.com/poojasingh-dev-create/womencare_sakhi/main/';
   List<int?> _grid = List<int?>.filled(16, null);
   final List<Map<String, dynamic>> _bubbles = [
-    {'label': '🪙 +30', 'type': 'coin', 'val': 30, 'left': 22.0, 'top': 16.0},
-    {'label': '💎 +3', 'type': 'gem', 'val': 3, 'left': 230.0, 'top': 24.0},
+    {'label': '+30 Coins', 'type': 'coin', 'val': 30},
+    {'label': '+3 Gems', 'type': 'gem', 'val': 3},
   ];
 
-  final List<Map<String, dynamic>> _chapters = [
+  List<Map<String, dynamic>> _chapters = [
     {
-      'title': '❄️ Find Shelter & Stay Alive',
-      'bgTop': const Color(0xFF1A237E),
-      'bgBot': const Color(0xFF3949AB),
-      'chain': ['🪵', '🔥', '🍲', '🏡'],
-      'chainNames': ['Wood', 'Campfire', 'Hot Soup', 'Warm Cabin'],
-      'tasks': [
-        {'goal': 'Merge Wood to light Campfire (🔥)!', 'needTier': 1, 'before': '🥶🏚️❄️', 'after': '🧣🏚️🔥'},
-        {'goal': 'Cook Hot Soup (🍲) for hungry kids!', 'needTier': 2, 'before': '🧣🏚️🔥', 'after': '😋🍲🔥'},
-        {'goal': 'Restore Warm Cabin (🏡) completely!', 'needTier': 3, 'before': '😋🍲🔥', 'after': '🥰🏡✨'},
-      ],
+      'title': 'Snowy Cabin Rescue',
+      'sub': 'Family Rescue',
+      'desc': 'बर्फीली पहाड़ियों में बैठी माँ और बच्चों की टूटी झोपड़ी ठीक करें और अँगीठी में आग जलाएं!',
+      'img1': 'story1_cold.jpg',
+      'img2': 'story1_warm.jpg',
+      'stages': ['टूटी बर्फ़ साफ़ करें', 'सूखी लकड़ियाँ लाएं', 'अँगीठी में आग जलाएं और गर्म सूप पिलाएं'],
     },
-    {
-      'title': '🍳 Kitchen Clean Up & Makeover!',
-      'bgTop': const Color(0xFF006064),
-      'bgBot': const Color(0xFF00838F),
-      'chain': ['🧽', '🫧', '🧹', '✨'],
-      'chainNames': ['Sponge', 'Soap Foam', 'Broom', 'Sparkling Kitchen'],
-      'tasks': [
-        {'goal': 'Merge Sponges into Soap Foam (🫧)!', 'needTier': 1, 'before': '😱🍳💦', 'after': '🙂🫧🍳'},
-        {'goal': 'Upgrade to Magic Broom (🧹)!', 'needTier': 2, 'before': '🙂🫧🍳', 'after': '😊🧹🍳'},
-        {'goal': 'Make Kitchen Sparkle (✨)!', 'needTier': 3, 'before': '😊🧹🍳', 'after': '🤩👩‍🍳✨'},
-      ],
-    },
-    {
-      'title': '🌸 Frost Valley Garden & Wedding',
-      'bgTop': const Color(0xFF880E4F),
-      'bgBot': const Color(0xFFC2185B),
-      'chain': ['🌱', '🌷', '💐', '👑'],
-      'chainNames': ['Seed', 'Tulip', 'Bouquet', 'Royal Mandap'],
-      'tasks': [
-        {'goal': 'Grow Blooming Tulips (🌷)!', 'needTier': 1, 'before': '🥀🍂💔', 'after': '🌷🌿🙂'},
-        {'goal': 'Craft Bridal Bouquet (💐)!', 'needTier': 2, 'before': '🌷🌿🙂', 'after': '💐💃😊'},
-        {'goal': 'Unlock Royal Mandap (👑)!', 'needTier': 3, 'before': '💐💃😊', 'after': '👰🏰🎉'},
-      ],
-    },
+  ];
+
+  final List<Map<String, dynamic>> _gemTiers = [
+    {'name': 'Star', 'icon': Icons.auto_awesome, 'c1': const Color(0xFFFFB74D), 'c2': const Color(0xFFE65100)},
+    {'name': 'Emerald', 'icon': Icons.diamond_rounded, 'c1': const Color(0xFF4DD0E1), 'c2': const Color(0xFF006064)},
+    {'name': 'Crown', 'icon': Icons.workspace_premium_rounded, 'c1': const Color(0xFFBA68C8), 'c2': const Color(0xFF4A148C)},
+    {'name': 'Royal', 'icon': Icons.flare_rounded, 'c1': const Color(0xFFFFD54F), 'c2': const Color(0xFFC2185B)},
   ];
     @override
   void initState() {
     super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
+    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
     _tts.setLanguage('hi-IN');
-    _tts.setSpeechRate(0.45);
-    _loadData();
-    _setupBoard();
+    _tts.setSpeechRate(0.44);
+    _initGame();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _initGame() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(() {
-        _coins = prefs.getInt('sakhi_coins') ?? 200;
-        _diamonds = prefs.getInt('sakhi_diamonds') ?? 15;
-        _level = prefs.getInt('sakhi_story_lvl') ?? 1;
-      });
-    }
+    _coins = prefs.getInt('sakhi_coins') ?? 200;
+    _diamonds = prefs.getInt('sakhi_diamonds') ?? 15;
+    _level = prefs.getInt('sakhi_story_lvl') ?? 1;
+    try {
+      final res = await http.get(kContentJsonUri);
+      if (res.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
+        final loaded = <Map<String, dynamic>>[];
+        for (final raw in list) {
+          if (raw['category'] == 'story_game') {
+            final stList = (raw['stages'] ?? '').toString().split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+            loaded.add({
+              'title': (raw['title'] ?? 'Story Rescue').toString(),
+              'sub': (raw['sub_category'] ?? '').toString(),
+              'desc': (raw['desc'] ?? '').toString(),
+              'img1': (raw['img1'] ?? 'story1_cold.jpg').toString(),
+              'img2': (raw['img2'] ?? 'story1_warm.jpg').toString(),
+              'stages': stList.isEmpty ? ['Task 1', 'Task 2', 'Task 3'] : stList,
+            });
+          }
+        }
+        if (loaded.isNotEmpty) _chapters = loaded;
+      }
+    } catch (_) {}
+    if (mounted) { setState(() {}); _setupBoard(); }
   }
 
   Future<void> _saveData() async {
@@ -5193,36 +5189,29 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
   void _setupBoard() {
     final fresh = List<int?>.filled(16, null);
     final spots = List<int>.generate(16, (i) => i)..shuffle(Random());
-    for (int i = 0; i < 10; i++) {
-      fresh[spots[i]] = i < 7 ? 0 : 1;
-    }
+    for (int i = 0; i < 10; i++) { fresh[spots[i]] = i < 7 ? 0 : 1; }
     setState(() { _grid = fresh; _taskStep = 0; _selectedIdx = null; });
     final chap = _chapters[(_level - 1) % _chapters.length];
-    final tasks = chap['tasks'] as List;
-    if (_soundOn) _tts.speak('Level $_level! ${tasks[0]['goal']}');
+    final stages = chap['stages'] as List<String>;
+    if (_soundOn) _tts.speak('${chap['title']}। ${stages[0]}');
   }
 
   void _spawnItems() {
     if (_coins < 15) {
       SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); });
-
       return;
     }
     final empty = <int>[];
     for (int i = 0; i < 16; i++) { if (_grid[i] == null) empty.add(i); }
     if (empty.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Board full! Merge matching items first.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Board full! Merge matching gems first.')));
       return;
     }
     empty.shuffle();
-    setState(() {
-      _coins -= 15;
-      for (int k = 0; k < min(3, empty.length); k++) { _grid[empty[k]] = 0; }
-    });
+    setState(() { _coins -= 15; for (int k = 0; k < min(3, empty.length); k++) { _grid[empty[k]] = 0; } });
     _saveData();
   }
-
-  void _handleMerge(int from, int to) {
+    void _handleMerge(int from, int to) {
     if (from == to) return;
     final a = _grid[from], b = _grid[to];
     if (a == null) return;
@@ -5231,35 +5220,34 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
       if (_soundOn) SystemSound.play(SystemSoundType.click);
       final newTier = a + 1;
       setState(() { _grid[to] = newTier; _grid[from] = null; _selectedIdx = null; _coins += 10 * newTier; });
-      _checkTaskComplete(newTier);
+      _checkStageComplete(newTier);
       _saveData();
     } else {
       setState(() => _selectedIdx = to);
     }
   }
-    void _checkTaskComplete(int createdTier) {
-    final chap = _chapters[(_level - 1) % _chapters.length];
-    final tasks = chap['tasks'] as List;
-    if (_taskStep >= tasks.length) return;
-    final need = tasks[_taskStep]['needTier'] as int;
 
-    if (createdTier >= need) {
+  void _checkStageComplete(int createdTier) {
+    final chap = _chapters[(_level - 1) % _chapters.length];
+    final stages = chap['stages'] as List<String>;
+    if (_taskStep >= stages.length) return;
+    final needTier = min(_taskStep + 1, 3);
+
+    if (createdTier >= needTier) {
       setState(() {
         _taskStep++;
         _coins += 35;
         _bubbles.add({
-          'label': _taskStep % 2 == 0 ? '💎 +4' : '🪙 +40',
+          'label': _taskStep % 2 == 0 ? '+4 Gems' : '+40 Coins',
           'type': _taskStep % 2 == 0 ? 'gem' : 'coin',
           'val': _taskStep % 2 == 0 ? 4 : 40,
-          'left': 125.0,
-          'top': 20.0,
         });
       });
-      if (_taskStep >= tasks.length) {
-        if (_soundOn) _tts.speak('Shabaash! Level $_level complete! Rescue successful!');
+      if (_taskStep >= stages.length) {
+        if (_soundOn) _tts.speak('Shabaash! ${chap['title']} complete!');
         _showLevelWin();
       } else {
-        if (_soundOn) _tts.speak('Great job! Next: ${tasks[_taskStep]['goal']}');
+        if (_soundOn) _tts.speak(stages[_taskStep]);
       }
     }
   }
@@ -5276,13 +5264,12 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
 
   void _showLevelWin() {
     final chap = _chapters[(_level - 1) % _chapters.length];
-    final lastTask = (chap['tasks'] as List).last;
     showModalBottomSheet(
       context: context,
       isDismissible: false,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         decoration: const BoxDecoration(
           gradient: LinearGradient(colors: [Color(0xFF311B92), Color(0xFFE91E63)]),
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -5290,12 +5277,15 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(lastTask['after'], style: const TextStyle(fontSize: 54)),
-            const SizedBox(height: 8),
-            Text('🎉 Rescue Complete (Level $_level)!', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            const Text('Bonus Reward: +60 🪙 & +5 💎', style: TextStyle(color: Colors.amberAccent, fontSize: 15)),
-            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.network('$_imgBase${chap['img2']}', height: 150, width: double.infinity, fit: BoxFit.cover),
+            ),
+            const SizedBox(height: 10),
+            Text('Level $_level Complete!', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            const Text('Bonus Reward: +60 Coins & +5 Gems', style: TextStyle(color: Colors.amberAccent, fontSize: 14.5)),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               height: 48,
@@ -5322,225 +5312,208 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
     @override
   Widget build(BuildContext context) {
     final chap = _chapters[(_level - 1) % _chapters.length];
-    final tasks = chap['tasks'] as List;
-    final curTask = tasks[min(_taskStep, tasks.length - 1)];
-    final chain = chap['chain'] as List<String>;
-    final chainNames = chap['chainNames'] as List<String>;
+    final stages = chap['stages'] as List<String>;
+    final curStageText = stages[min(_taskStep, stages.length - 1)];
+    final progress = stages.isEmpty ? 0.0 : _taskStep / stages.length;
+    final activeImg = '$_imgBase${progress >= 0.65 ? chap['img2'] : chap['img1']}';
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [chap['bgTop'] as Color, chap['bgBot'] as Color, const Color(0xFF120024)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                      decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(20)),
-                      child: Text('LVL $_level', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber)),
-                      child: Text('🪙 $_coins  💎 $_diamonds', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 13)),
-                    ),
-                    IconButton(
-                      icon: Icon(_soundOn ? Icons.volume_up : Icons.volume_off, color: Colors.white),
-                      onPressed: () { setState(() => _soundOn = !_soundOn); if (!_soundOn) _tts.stop(); },
-                    ),
-                  ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedBuilder(
+            animation: _anim,
+            builder: (_, __) => Transform.scale(
+              scale: 1.04 + (_anim.value * 0.08),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 900),
+                child: Image.network(
+                  activeImg,
+                  key: ValueKey(activeImg),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1A237E)),
                 ),
               ),
-              SizedBox(
-                height: 145,
-                child: Stack(
-                  children: [
-                    AnimatedBuilder(
-                      animation: _anim,
-                      builder: (_, __) => Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: Colors.amberAccent.withOpacity(0.6), width: 1.5),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black.withOpacity(0.55), Colors.transparent, Colors.black.withOpacity(0.75)],
+                stops: const [0.0, 0.42, 1.0],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    children: [
+                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                        decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(20)),
+                        child: Text('LVL $_level', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber)),
+                        child: Text('Coins: $_coins  |  Gems: $_diamonds', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      ),
+                      IconButton(
+                        icon: Icon(_soundOn ? Icons.volume_up : Icons.volume_off, color: Colors.white),
+                        onPressed: () { setState(() => _soundOn = !_soundOn); if (!_soundOn) _tts.stop(); },
+                      ),
+                    ],
+                  ),
+                ),
+                                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.58),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.amberAccent.withOpacity(0.6)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(chap['title'], style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 15))),
+                          Text('Step ${min(_taskStep + 1, stages.length)}/${stages.length}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(curStageText, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3)),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                if (_bubbles.isNotEmpty)
+                  SizedBox(
+                    height: 38,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      itemCount: _bubbles.length,
+                      itemBuilder: (_, bIdx) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ActionChip(
+                          backgroundColor: Colors.cyan.shade50,
+                          side: const BorderSide(color: Colors.cyanAccent, width: 1.5),
+                          avatar: const Icon(Icons.bubble_chart, color: Colors.teal, size: 18),
+                          label: Text(_bubbles[bIdx]['label'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black87)),
+                          onPressed: () => _popBubble(bIdx),
                         ),
-                        child: Row(
-                          children: [
-                            Transform.translate(
-                              offset: Offset(0, sin(_anim.value * pi * 2) * 5),
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(18)),
-                                child: Text(_taskStep >= tasks.length ? curTask['after'] : curTask['before'], style: const TextStyle(fontSize: 36)),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                                Container(
+                  width: 304,
+                  height: 304,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3E2723).withOpacity(0.88),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: Colors.amber, width: 2.2),
+                    boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 14, offset: Offset(0, 6))],
+                  ),
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 7, mainAxisSpacing: 7),
+                    itemCount: 16,
+                    itemBuilder: (_, idx) {
+                      final tier = _grid[idx];
+                      final isSel = _selectedIdx == idx;
+                      final gem = tier == null ? null : _gemTiers[tier];
+                      return DragTarget<int>(
+                        onAcceptWithDetails: (details) => _handleMerge(details.data, idx),
+                        builder: (ctx, cand, rej) {
+                          final tileBox = GestureDetector(
+                            onTap: () {
+                              if (_selectedIdx == null) { if (tier != null) setState(() => _selectedIdx = idx); }
+                              else if (_selectedIdx == idx) { setState(() => _selectedIdx = null); }
+                              else { _handleMerge(_selectedIdx!, idx); }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              decoration: BoxDecoration(
+                                gradient: gem == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [gem['c1'] as Color, gem['c2'] as Color]),
+                                color: gem == null ? Colors.white.withOpacity(0.12) : null,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: cand.isNotEmpty || isSel ? Colors.white : Colors.amber.withOpacity(0.6), width: isSel ? 2.5 : 1.2),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              child: gem == null ? const SizedBox.shrink() : Stack(
                                 children: [
-                                  Text(chap['title'], style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 14.5)),
-                                  const SizedBox(height: 4),
-                                  Text(curTask['goal'], style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.3)),
-                                  const SizedBox(height: 8),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: LinearProgressIndicator(value: _taskStep / tasks.length, minHeight: 8, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent)),
+                                  Center(child: Icon(gem['icon'] as IconData, color: Colors.white, size: 32)),
+                                  Positioned(
+                                    right: 4, bottom: 2,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
+                                      child: Text('L${tier! + 1}', style: const TextStyle(color: Colors.amberAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    ...List.generate(_bubbles.length, (bIdx) {
-                      final b = _bubbles[bIdx];
-                      return Positioned(
-                        left: b['left'] as double,
-                        top: b['top'] as double,
-                        child: GestureDetector(
-                          onTap: () => _popBubble(bIdx),
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(colors: [Colors.white.withOpacity(0.8), Colors.cyanAccent.withOpacity(0.45)]),
-                              border: Border.all(color: Colors.white, width: 1.5),
-                              boxShadow: const [BoxShadow(color: Colors.cyanAccent, blurRadius: 8)],
-                            ),
-                            child: Text(b['label'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10.5, color: Colors.black)),
-                          ),
-                        ),
+                          );
+                          if (gem == null) return tileBox;
+                          return Draggable<int>(
+                            data: idx,
+                            feedback: Material(color: Colors.transparent, child: Icon(gem['icon'] as IconData, color: Colors.amberAccent, size: 46)),
+                            childWhenDragging: Container(decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14))),
+                            child: tileBox,
+                          );
+                        },
                       );
-                    }),
-                  ],
-                ),
-              ),
-                            Container(
-                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: List.generate(4, (i) => Row(
-                    children: [
-                      Column(
-                        children: [
-                          Text(chain[i], style: const TextStyle(fontSize: 20)),
-                          Text(chainNames[i], style: const TextStyle(color: Colors.white70, fontSize: 9.5)),
-                        ],
-                      ),
-                      if (i < 3) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.arrow_forward_ios, color: Colors.amber, size: 12)),
-                    ],
-                  )),
-                ),
-              ),
-              Expanded(
-                child: Center(
-                  child: Container(
-                    width: 310,
-                    height: 310,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF4E342E),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.amber, width: 2.5),
-                      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 6))],
-                    ),
-                    child: GridView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 7, mainAxisSpacing: 7),
-                      itemCount: 16,
-                      itemBuilder: (_, idx) {
-                        final tier = _grid[idx];
-                        final isSel = _selectedIdx == idx;
-                        return DragTarget<int>(
-                          onAcceptWithDetails: (details) => _handleMerge(details.data, idx),
-                          builder: (ctx, cand, rej) {
-                            final tileBox = GestureDetector(
-                              onTap: () {
-                                if (_selectedIdx == null) { if (tier != null) setState(() => _selectedIdx = idx); }
-                                else if (_selectedIdx == idx) { setState(() => _selectedIdx = null); }
-                                else { _handleMerge(_selectedIdx!, idx); }
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                decoration: BoxDecoration(
-                                  color: tier == null ? const Color(0xFF6D4C41) : (isSel ? Colors.amber.shade200 : const Color(0xFFFFF8E1)),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: cand.isNotEmpty || isSel ? Colors.amberAccent : Colors.brown.shade300, width: isSel ? 2.5 : 1.2),
-                                ),
-                                child: tier == null ? const SizedBox.shrink() : Stack(
-                                  children: [
-                                    Center(child: Text(chain[tier], style: const TextStyle(fontSize: 32))),
-                                    Positioned(
-                                      right: 4, bottom: 2,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                        decoration: BoxDecoration(color: Colors.deepPurple, borderRadius: BorderRadius.circular(6)),
-                                        child: Text('L${tier + 1}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                            if (tier == null) return tileBox;
-                            return Draggable<int>(
-                              data: idx,
-                              feedback: Material(color: Colors.transparent, child: Text(chain[tier], style: const TextStyle(fontSize: 44))),
-                              childWhenDragging: Container(decoration: BoxDecoration(color: const Color(0xFF5D4037), borderRadius: BorderRadius.circular(14))),
-                              child: tileBox,
-                            );
-                          },
-                        );
-                      },
-                    ),
+                    },
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                        icon: const Icon(Icons.add_box_rounded),
-                        label: Text('Spawn ${chain[0]} (15 🪙)', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        onPressed: _spawnItems,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text('Spawn Gems (15 Coins)', style: TextStyle(fontWeight: FontWeight.bold)),
+                          onPressed: _spawnItems,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                      icon: const Icon(Icons.play_circle_fill),
-                      label: const Text('+60 🪙', style: TextStyle(fontWeight: FontWeight.bold)),
-                      onPressed: () => SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); }),
-
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                        icon: const Icon(Icons.play_circle_fill),
+                        label: const Text('+60 Coins', style: TextStyle(fontWeight: FontWeight.bold)),
+                        onPressed: () => SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); }),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
+      bottomNavigationBar: SakhiAdManager.bannerWidget(),
     );
   }
 }
-  
+
+
