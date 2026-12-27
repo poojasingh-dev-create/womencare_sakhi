@@ -628,7 +628,6 @@ _loadLiveQuotes();
   Widget build(BuildContext context) {
     final t = tr[lang]!;
     final List<Map<String, dynamic>> menuItems = [
-      {'title': '❄️ Merge & Rescue 3D', 'icon': '🏰', 'page': const SakhiStoryRescuePage()},
       {'title': '📖 Sakhi Kahaniya (Audio)', 'icon': '🎧', 'page': const SakhiKahaniyaPage()},
       {'title': '🤰 Pregnancy & Baby Care', 'icon': '👶', 'page': const SakhiCareGuidePage(isPregnancy: true)},
       {'title': '🛍️ Shopping Deals (Meesho, Flipkart, Amazon)', 'icon': '🏷️', 'page': const SakhiDealsPage()},
@@ -3374,7 +3373,8 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
   void _waterPlant() {
     if (dayProgress >= 10) return;
     final now = DateTime.now().millisecondsSinceEpoch;
-    final canFree = (now - lastWaterMs) >= 12 * 3600 * 1000;
+    final canFree = (now - lastWaterMs) >= 24 * 3600 * 1000;
+
     if (!canFree && bonusDrops <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Watch a short ad to get +2 Water Drops!')));
       return;
@@ -3498,6 +3498,14 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
                   ),
                   child: Column(
                     children: [
+                                            Text(
+                        (DateTime.now().millisecondsSinceEpoch - lastWaterMs) >= 24 * 3600 * 1000
+                            ? '✅ Free Daily Water Ready!'
+                            : '⏳ Next Free Water in ${24 - ((DateTime.now().millisecondsSinceEpoch - lastWaterMs) ~/ 3600000)} hrs',
+                        style: const TextStyle(color: Colors.lightGreenAccent, fontSize: 12.5, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      
                       Text('Growth Progress: $dayProgress / 10 Days', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 15)),
                       const SizedBox(height: 6),
                       Text(stages[stageIdx], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.4)),
@@ -4656,10 +4664,14 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
                 actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-            onPressed: () {
-              setState(() {});
-
+                        onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🔄 ताज़ा डील्स लोड हो रही हैं...'), duration: Duration(seconds: 1)));
+              Navigator.pushReplacement(
+                context,
+                PageRouteBuilder(pageBuilder: (_, __, ___) => const SakhiDealsPage(), transitionDuration: Duration.zero),
+              );
             },
+
           ),
         ],
         
@@ -5104,420 +5116,6 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
   }
 }
 
-// ==================== FULL-SCREEN VIDEO-MOTION MERGE & RESCUE 3D (NO EMOJI TILES) ====================
-class SakhiStoryRescuePage extends StatefulWidget {
-  const SakhiStoryRescuePage({super.key});
-  @override
-  State<SakhiStoryRescuePage> createState() => _SakhiStoryRescuePageState();
-}
-
-class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with SingleTickerProviderStateMixin {
-  int _coins = 200;
-  int _diamonds = 15;
-  int _level = 1;
-  int _taskStep = 0;
-  int? _selectedIdx;
-  bool _soundOn = true;
-  late AnimationController _anim;
-  final FlutterTts _tts = FlutterTts();
-
-  static final String _imgBase = 'https://raw.githubusercontent' '.com/poojasingh-dev-create/womencare_sakhi/main/';
-  List<int?> _grid = List<int?>.filled(16, null);
-  final List<Map<String, dynamic>> _bubbles = [
-    {'label': '+30 Coins', 'type': 'coin', 'val': 30},
-    {'label': '+3 Gems', 'type': 'gem', 'val': 3},
-  ];
-
-  List<Map<String, dynamic>> _chapters = [
-    {
-      'title': 'Snowy Cabin Rescue',
-      'sub': 'Family Rescue',
-      'desc': 'बर्फीली पहाड़ियों में बैठी माँ और बच्चों की टूटी झोपड़ी ठीक करें और अँगीठी में आग जलाएं!',
-      'img1': 'story1_cold.jpg',
-      'img2': 'story1_warm.jpg',
-      'stages': ['टूटी बर्फ़ साफ़ करें', 'सूखी लकड़ियाँ लाएं', 'अँगीठी में आग जलाएं और गर्म सूप पिलाएं'],
-    },
-  ];
-
-  final List<Map<String, dynamic>> _gemTiers = [
-    {'name': 'Star', 'icon': Icons.auto_awesome, 'c1': const Color(0xFFFFB74D), 'c2': const Color(0xFFE65100)},
-    {'name': 'Emerald', 'icon': Icons.diamond_rounded, 'c1': const Color(0xFF4DD0E1), 'c2': const Color(0xFF006064)},
-    {'name': 'Crown', 'icon': Icons.workspace_premium_rounded, 'c1': const Color(0xFFBA68C8), 'c2': const Color(0xFF4A148C)},
-    {'name': 'Royal', 'icon': Icons.flare_rounded, 'c1': const Color(0xFFFFD54F), 'c2': const Color(0xFFC2185B)},
-  ];
-    @override
-  void initState() {
-    super.initState();
-    _anim = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
-    _tts.setLanguage('hi-IN');
-    _tts.setSpeechRate(0.44);
-    _initGame();
-  }
-
-  Future<void> _initGame() async {
-    final prefs = await SharedPreferences.getInstance();
-    _coins = prefs.getInt('sakhi_coins') ?? 200;
-    _diamonds = prefs.getInt('sakhi_diamonds') ?? 15;
-    _level = prefs.getInt('sakhi_story_lvl') ?? 1;
-    try {
-      final res = await http.get(kContentJsonUri);
-      if (res.statusCode == 200) {
-        final list = jsonDecode(utf8.decode(res.bodyBytes)) as List;
-        final loaded = <Map<String, dynamic>>[];
-        for (final raw in list) {
-          if (raw['category'] == 'story_game') {
-            final stList = (raw['stages'] ?? '').toString().split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
-            loaded.add({
-              'title': (raw['title'] ?? 'Story Rescue').toString(),
-              'sub': (raw['sub_category'] ?? '').toString(),
-              'desc': (raw['desc'] ?? '').toString(),
-              'img1': (raw['img1'] ?? 'story1_cold.jpg').toString(),
-              'img2': (raw['img2'] ?? 'story1_warm.jpg').toString(),
-              'stages': stList.isEmpty ? ['Task 1', 'Task 2', 'Task 3'] : stList,
-            });
-          }
-        }
-        if (loaded.isNotEmpty) _chapters = loaded;
-      }
-    } catch (_) {}
-    if (mounted) { setState(() {}); _setupBoard(); }
-  }
-
-  Future<void> _saveData() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('sakhi_coins', _coins);
-    await prefs.setInt('sakhi_diamonds', _diamonds);
-    await prefs.setInt('sakhi_story_lvl', _level);
-  }
-
-  void _setupBoard() {
-    final fresh = List<int?>.filled(16, null);
-    final spots = List<int>.generate(16, (i) => i)..shuffle(Random());
-    for (int i = 0; i < 10; i++) { fresh[spots[i]] = i < 7 ? 0 : 1; }
-    setState(() { _grid = fresh; _taskStep = 0; _selectedIdx = null; });
-    final chap = _chapters[(_level - 1) % _chapters.length];
-    final stages = chap['stages'] as List<String>;
-    if (_soundOn) _tts.speak('${chap['title']}। ${stages[0]}');
-  }
-
-  void _spawnItems() {
-    if (_coins < 15) {
-      SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); });
-      return;
-    }
-    final empty = <int>[];
-    for (int i = 0; i < 16; i++) { if (_grid[i] == null) empty.add(i); }
-    if (empty.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Board full! Merge matching gems first.')));
-      return;
-    }
-    empty.shuffle();
-    setState(() { _coins -= 15; for (int k = 0; k < min(3, empty.length); k++) { _grid[empty[k]] = 0; } });
-    _saveData();
-  }
-    void _handleMerge(int from, int to) {
-    if (from == to) return;
-    final a = _grid[from], b = _grid[to];
-    if (a == null) return;
-    if (b == null) { setState(() { _grid[to] = a; _grid[from] = null; _selectedIdx = null; }); return; }
-    if (a == b && a < 3) {
-      if (_soundOn) SystemSound.play(SystemSoundType.click);
-      final newTier = a + 1;
-      setState(() { _grid[to] = newTier; _grid[from] = null; _selectedIdx = null; _coins += 10 * newTier; });
-      _checkStageComplete(newTier);
-      _saveData();
-    } else {
-      setState(() => _selectedIdx = to);
-    }
-  }
-  void _checkStageComplete(int createdTier) {
-    final chap = _chapters[(_level - 1) % _chapters.length];
-    final stages = (chap['stages'] as List<String>).take(4).toList();
-    if (_taskStep >= stages.length) return;
-
-    setState(() {
-      _taskStep++;
-      _coins += 35;
-      _bubbles.add({
-        'label': _taskStep % 2 == 0 ? '+4 Gems' : '+40 Coins',
-        'type': _taskStep % 2 == 0 ? 'gem' : 'coin',
-        'val': _taskStep % 2 == 0 ? 4 : 40,
-      });
-    });
-
-    if (_taskStep >= stages.length) {
-      if (_soundOn) _tts.speak('Shabaash! ${chap['title']} complete!');
-      _showLevelWin();
-    } else {
-      if (_soundOn) _tts.speak(stages[_taskStep]);
-    }
-  }
-
-
-  void _popBubble(int idx) {
-    final b = _bubbles[idx];
-    setState(() {
-      if (b['type'] == 'coin') { _coins += b['val'] as int; }
-      else { _diamonds += b['val'] as int; }
-      _bubbles.removeAt(idx);
-    });
-    _saveData();
-  }
-
-  void _showLevelWin() {
-    final chap = _chapters[(_level - 1) % _chapters.length];
-    showModalBottomSheet(
-      context: context,
-      isDismissible: false,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF311B92), Color(0xFFE91E63)]),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Image.network('$_imgBase${chap['img2']}', height: 150, width: double.infinity, fit: BoxFit.cover),
-            ),
-            const SizedBox(height: 10),
-            Text('Level $_level Complete!', style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            const Text('Bonus Reward: +60 Coins & +5 Gems', style: TextStyle(color: Colors.amberAccent, fontSize: 14.5)),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                icon: const Icon(Icons.play_arrow_rounded, size: 28),
-                label: Text('Play Level ${_level + 1} Now', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                onPressed: () {
-                  Navigator.pop(context);
-                  setState(() { _coins += 60; _diamonds += 5; _level++; });
-                  _saveData();
-                  _setupBoard();
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() { _anim.dispose(); _tts.stop(); super.dispose(); }
-    @override
-  Widget build(BuildContext context) {
-    final chap = _chapters[(_level - 1) % _chapters.length];
-        final stages = (chap['stages'] as List<String>).take(4).toList();
-
-    final curStageText = stages[min(_taskStep, stages.length - 1)];
-    final progress = stages.isEmpty ? 0.0 : _taskStep / stages.length;
-    final activeImg = '$_imgBase${progress >= 0.65 ? chap['img2'] : chap['img1']}';
-
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedBuilder(
-            animation: _anim,
-            builder: (_, __) => Transform.scale(
-              scale: 1.04 + (_anim.value * 0.08),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 900),
-                child: Image.network(
-                  activeImg,
-                  key: ValueKey(activeImg),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1A237E)),
-                ),
-              ),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black.withOpacity(0.55), Colors.transparent, Colors.black.withOpacity(0.75)],
-                stops: const [0.0, 0.42, 1.0],
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(
-                    children: [
-                      IconButton(icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(20)),
-                        child: Text('LVL $_level', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.amber)),
-                        child: Text('Coins: $_coins  |  Gems: $_diamonds', style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12.5)),
-                      ),
-                      IconButton(
-                        icon: Icon(_soundOn ? Icons.volume_up : Icons.volume_off, color: Colors.white),
-                        onPressed: () { setState(() => _soundOn = !_soundOn); if (!_soundOn) _tts.stop(); },
-                      ),
-                    ],
-                  ),
-                ),
-                                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.58),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.amberAccent.withOpacity(0.6)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(chap['title'], style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 15))),
-                          Text('Step ${min(_taskStep + 1, stages.length)}/${stages.length}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(curStageText, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3)),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(value: progress, minHeight: 7, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent)),
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                if (_bubbles.isNotEmpty)
-                  SizedBox(
-                    height: 38,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      itemCount: _bubbles.length,
-                      itemBuilder: (_, bIdx) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ActionChip(
-                          backgroundColor: Colors.cyan.shade50,
-                          side: const BorderSide(color: Colors.cyanAccent, width: 1.5),
-                          avatar: const Icon(Icons.bubble_chart, color: Colors.teal, size: 18),
-                          label: Text(_bubbles[bIdx]['label'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black87)),
-                          onPressed: () => _popBubble(bIdx),
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                                                Container(
-                  width: 304,
-                  height: 304,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.28),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.amberAccent, width: 2.2),
-                  ),
-
-                  child: GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 7, mainAxisSpacing: 7),
-                    itemCount: 16,
-                    itemBuilder: (_, idx) {
-                      final tier = _grid[idx];
-                      final isSel = _selectedIdx == idx;
-                      final gem = tier == null ? null : _gemTiers[tier];
-                      return DragTarget<int>(
-                        onAcceptWithDetails: (details) => _handleMerge(details.data, idx),
-                        builder: (ctx, cand, rej) {
-                          final tileBox = GestureDetector(
-                            onTap: () {
-                              if (_selectedIdx == null) { if (tier != null) setState(() => _selectedIdx = idx); }
-                              else if (_selectedIdx == idx) { setState(() => _selectedIdx = null); }
-                              else { _handleMerge(_selectedIdx!, idx); }
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              decoration: BoxDecoration(
-                                gradient: gem == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [gem['c1'] as Color, gem['c2'] as Color]),
-                                color: gem == null ? Colors.white.withOpacity(0.12) : null,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: cand.isNotEmpty || isSel ? Colors.white : Colors.amber.withOpacity(0.6), width: isSel ? 2.5 : 1.2),
-                              ),
-                              child: gem == null ? const SizedBox.shrink() : Stack(
-                                children: [
-                                  Center(child: Icon(gem['icon'] as IconData, color: Colors.white, size: 32)),
-                                  Positioned(
-                                    right: 4, bottom: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-                                      child: Text('L${tier! + 1}', style: const TextStyle(color: Colors.amberAccent, fontSize: 9, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                          if (gem == null) return tileBox;
-                          return Draggable<int>(
-                            data: idx,
-                            feedback: Material(color: Colors.transparent, child: Icon(gem['icon'] as IconData, color: Colors.amberAccent, size: 46)),
-                            childWhenDragging: Container(decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14))),
-                            child: tileBox,
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Spawn Gems (15 Coins)', style: TextStyle(fontWeight: FontWeight.bold)),
-                          onPressed: _spawnItems,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade600, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                        icon: const Icon(Icons.play_circle_fill),
-                        label: const Text('+60 Coins', style: TextStyle(fontWeight: FontWeight.bold)),
-                        onPressed: () => SakhiAdManager.showRewarded(() { setState(() => _coins += 60); _saveData(); }),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SakhiAdManager.bannerWidget(),
-    );
-  }
-}
 
 class SecretAdminDealAdderPage extends StatefulWidget {
   const SecretAdminDealAdderPage({super.key});
