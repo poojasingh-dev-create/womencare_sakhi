@@ -4657,8 +4657,8 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             onPressed: () {
-              setState(() => _loading = true);
-              _loadDeals();
+              setState(() {});
+
             },
           ),
         ],
