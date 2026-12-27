@@ -3404,15 +3404,55 @@ class _VirtualGardenPageState extends State<VirtualGardenPage> with TickerProvid
     final stages = cur['stages'] as List<String>;
 
     return Scaffold(
-      body: Stack(
+            body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF1B5E20))),
           Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black54, Colors.transparent, Colors.black87]),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B5E20), Color(0xFF2E7D32), Color(0xFF0D2B12)]),
             ),
           ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 110, 28, 200),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.network(imgUrl, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              ),
+            ),
+          ),
+          if (isWatering)
+            AnimatedBuilder(
+              animation: _waterCtrl,
+              builder: (_, __) => Positioned(
+                top: 115 + (_waterCtrl.value * 170),
+                left: 0,
+                right: 0,
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('💧', style: TextStyle(fontSize: 34)),
+                    SizedBox(width: 18),
+                    Text('💦', style: TextStyle(fontSize: 38)),
+                    SizedBox(width: 18),
+                    Text('💧', style: TextStyle(fontSize: 34)),
+                  ],
+                ),
+              ),
+            ),
+          if (isHarvesting)
+            AnimatedBuilder(
+              animation: _harvestCtrl,
+              builder: (_, __) => Positioned(
+                top: 180 - (_harvestCtrl.value * 70),
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Text('✨ ${cur['itemEmoji']} +5 ✨', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.amberAccent)),
+                ),
+              ),
+            ),
+
           SafeArea(
             child: Column(
               children: [
@@ -3883,10 +3923,11 @@ class _HindiPaheliPageState extends State<HindiPaheliPage> {
             .map((e) => {'q': (e['title'] ?? '').toString(), 'a': (e['steps'] ?? e['ans'] ?? '').toString()})
             .where((m) => m['q']!.isNotEmpty && m['a']!.isNotEmpty)
             .toList();
-                if (live.isNotEmpty && mounted) {
-          live.shuffle();
-          setState(() { paheliyan = live; idx = 0; });
+                        if (live.isNotEmpty && mounted) {
+          final combined = [...paheliyan, ...live]..shuffle();
+          setState(() { paheliyan = combined; idx = 0; });
         }
+
 
       }
     } catch (_) {}
@@ -5189,31 +5230,29 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
       setState(() => _selectedIdx = to);
     }
   }
-
   void _checkStageComplete(int createdTier) {
     final chap = _chapters[(_level - 1) % _chapters.length];
-    final stages = chap['stages'] as List<String>;
+    final stages = (chap['stages'] as List<String>).take(4).toList();
     if (_taskStep >= stages.length) return;
-    final needTier = min(_taskStep + 1, 3);
 
-    if (createdTier >= needTier) {
-      setState(() {
-        _taskStep++;
-        _coins += 35;
-        _bubbles.add({
-          'label': _taskStep % 2 == 0 ? '+4 Gems' : '+40 Coins',
-          'type': _taskStep % 2 == 0 ? 'gem' : 'coin',
-          'val': _taskStep % 2 == 0 ? 4 : 40,
-        });
+    setState(() {
+      _taskStep++;
+      _coins += 35;
+      _bubbles.add({
+        'label': _taskStep % 2 == 0 ? '+4 Gems' : '+40 Coins',
+        'type': _taskStep % 2 == 0 ? 'gem' : 'coin',
+        'val': _taskStep % 2 == 0 ? 4 : 40,
       });
-      if (_taskStep >= stages.length) {
-        if (_soundOn) _tts.speak('Shabaash! ${chap['title']} complete!');
-        _showLevelWin();
-      } else {
-        if (_soundOn) _tts.speak(stages[_taskStep]);
-      }
+    });
+
+    if (_taskStep >= stages.length) {
+      if (_soundOn) _tts.speak('Shabaash! ${chap['title']} complete!');
+      _showLevelWin();
+    } else {
+      if (_soundOn) _tts.speak(stages[_taskStep]);
     }
   }
+
 
   void _popBubble(int idx) {
     final b = _bubbles[idx];
@@ -5275,7 +5314,8 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
     @override
   Widget build(BuildContext context) {
     final chap = _chapters[(_level - 1) % _chapters.length];
-    final stages = chap['stages'] as List<String>;
+        final stages = (chap['stages'] as List<String>).take(4).toList();
+
     final curStageText = stages[min(_taskStep, stages.length - 1)];
     final progress = stages.isEmpty ? 0.0 : _taskStep / stages.length;
     final activeImg = '$_imgBase${progress >= 0.65 ? chap['img2'] : chap['img1']}';
@@ -5385,16 +5425,16 @@ class _SakhiStoryRescuePageState extends State<SakhiStoryRescuePage> with Single
                     ),
                   ),
                 const SizedBox(height: 6),
-                                Container(
+                                                Container(
                   width: 304,
                   height: 304,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3E2723).withOpacity(0.88),
+                    color: Colors.black.withOpacity(0.28),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.amber, width: 2.2),
-                    boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 14, offset: Offset(0, 6))],
+                    border: Border.all(color: Colors.amberAccent, width: 2.2),
                   ),
+
                   child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, crossAxisSpacing: 7, mainAxisSpacing: 7),
