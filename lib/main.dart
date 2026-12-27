@@ -1370,15 +1370,16 @@ class _SmartContentPageState extends State<SmartContentPage> {
                           decoration: BoxDecoration(color: widget.color.withOpacity(0.12), borderRadius: const BorderRadius.vertical(top: Radius.circular(16))),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item['title']!, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: widget.color)), const SizedBox(height: 4), Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: widget.color, borderRadius: BorderRadius.circular(10)), child: Text(item['tag'] ?? '✨ खास', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)))]),
                         ),
-                        if (img1.isNotEmpty || img2.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                            child: Row(children: [
-                              if (img1.isNotEmpty && File(img1).existsSync()) Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(File(img1), height: 120, fit: BoxFit.cover))),
-                              if (img1.isNotEmpty && img2.isNotEmpty) const SizedBox(width: 8),
-                              if (img2.isNotEmpty && File(img2).existsSync()) Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(File(img2), height: 120, fit: BoxFit.cover))),
-                            ]),
-                          ),
+                                          if (img1.isNotEmpty || img2.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                      child: Row(children: [
+                        if (img1.isNotEmpty) Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12), child: img1.startsWith('http') ? Image.network(img1, height: 150, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()) : Image.file(File(img1), height: 150, fit: BoxFit.cover))),
+                        if (img1.isNotEmpty && img2.isNotEmpty) const SizedBox(width: 8),
+                        if (img2.isNotEmpty) Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(12), child: img2.startsWith('http') ? Image.network(img2, height: 150, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()) : Image.file(File(img2), height: 150, fit: BoxFit.cover))),
+                      ]),
+                    ),
+
                         Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(
@@ -4611,6 +4612,16 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
         ),
         backgroundColor: Colors.pink.shade700,
         foregroundColor: Colors.white,
+                actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            onPressed: () {
+              setState(() => _loading = true);
+              _loadDeals();
+            },
+          ),
+        ],
+        
       ),
       bottomNavigationBar: SakhiAdManager.bannerWidget(),
 
@@ -4645,7 +4656,8 @@ class _SakhiDealsPageState extends State<SakhiDealsPage> {
               padding: const EdgeInsets.all(12),
               itemCount: filtered.length,
               itemBuilder: (_, i) {
-                final d = filtered[i];
+                                    final d = {...filtered[i], 'img': filtered[i]['img'] ?? filtered[i]['img1'] ?? '', 'price': filtered[i]['price'] ?? filtered[i]['tag'] ?? '', 'url': filtered[i]['url'] ?? filtered[i]['link'] ?? ''};
+
                 return Card(
                   elevation: 3,
                   margin: const EdgeInsets.only(bottom: 12),
@@ -4991,7 +5003,8 @@ class _SakhiKahaniyaPageState extends State<SakhiKahaniyaPage> {
                     children: List.generate(parts.length, (pIdx) {
                       final p = parts[pIdx];
                       final key = '${idx}_$pIdx';
-                      final isFree = p['is_locked'] != true || pIdx == 0 || _unlockedParts.contains(key);
+                      final isFree = p['is_locked'] != true || pIdx < 3 || _unlockedParts.contains(key);
+
                       final pTitle = (p['part_title'] ?? 'Part ${pIdx + 1}').toString();
                       final pText = (p['desc'] ?? '').toString();
                       final isPlaying = _activeAudioId == key;
